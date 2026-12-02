@@ -390,6 +390,7 @@ body.talking #mana{visibility:hidden}
 #hearts{display:flex;gap:3px}
 #arenaHud{position:fixed;left:50%;top:calc(104px + var(--sa-t));transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
 #arenaHud.hidden{display:none}
+#arenaQuit{pointer-events:auto;margin-top:2px;padding:4px 12px;border-radius:10px;border:2px solid #fff3d8;background:rgba(120,30,30,.75);color:#fff3d8;font-size:11px;font-weight:800}
 #arenaHud .bTop{display:flex;align-items:center;gap:8px;background:rgba(30,20,14,.7);padding:4px 10px;border-radius:12px;color:#fff3d8;font-size:12px}
 #arenaHud .bBar{width:min(40vw,220px);height:9px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden}
 #arenaHud .bBar i{display:block;height:100%;background:linear-gradient(90deg,#ff7a3a,#ffd23f);transition:width .2s}
@@ -583,7 +584,7 @@ if(!window.DEBUG){ ['log','info','warn','error','debug','trace','table','dir'].f
 
 <div id="invisFx"></div>
 <div id="hurtFx"></div><div id="darkFx"></div>
-<div id="arenaHud" class="hidden"><div class="bTop"><b id="arenaTitle">第1試合</b><div class="bBar"><i id="arenaFill"></i></div></div><div id="arenaHearts" class="hearts"></div></div>
+<div id="arenaHud" class="hidden"><div class="bTop"><b id="arenaTitle">第1試合</b><div class="bBar"><i id="arenaFill"></i></div></div><div id="arenaHearts" class="hearts"></div><button id="arenaQuit">中断する</button></div>
 <div id="arenaBanner"></div>
 <div id="bossHud" class="hidden"><div class="bTop"><b>魔王</b><div class="bBar"><i id="bossFill"></i></div></div><div id="hearts"></div></div>
 <div id="fade"></div>
@@ -5602,6 +5603,7 @@ function setupSettings(){
   const qs=[...$('sQuality').children]; const rq=()=>qs.forEach(b=>b.classList.toggle('on',b.dataset.q===Settings.quality)); rq();
   qs.forEach(b=>b.onclick=()=>{ Settings.quality=b.dataset.q; rq(); saveSettings(); applySettings(); onResize(); });
   [...$('sHour').children].forEach(b=>b.onclick=()=>{ Clock.set(+b.dataset.h); });
+  $('arenaQuit').onclick=()=>Arena.quit();
   $('gearBtn').onclick=()=>{ $('settings').classList.remove('hidden'); const M=Meta.get(); $('sRecord').textContent=`${Game.cycle||1}周目${M.clears?`　クリア ${M.clears}`:''}`; };
   // 「けす」を 長おし → GMモード
   { let lp=null, longed=false; const b=$('sReset');
@@ -5702,6 +5704,7 @@ function runAct(act){
     case 'unlock': unlockWord(v); return false;
     case 'item': if(!Inv.has(v)) Inv.add(v,1); return false;
     case 'arenaPick': Arena.pick=v; return false;
+    case 'arenaQuit': Arena.quitOk=true; return false;
     case 'deckPlus': if(!Wallet.pay(Quick.DECK_PRICE)){ toast(`コインが たりない……（${Quick.DECK_PRICE}コイン）`,2000); return false; }
       Game.flags.deckPlus=(Game.flags.deckPlus||0)+1; if(Array.isArray(Game.flags.deck)) while(Game.flags.deck.length<Quick.DECK_N) Game.flags.deck.push(null); saveGame(); Quick.render&&Quick.render();
       toast(`バトルデッキの 枠が ${Quick.DECK_N}つに なった！`,2200); return false;
@@ -8671,6 +8674,14 @@ const Arena = {
     for(const k of (S.newGlyphs||[])) L.push({ who:'', text:`（${k}との たたかいの きおくが 文字に なった……③の らんに「${k}」の 文字が うかびあがった！）`, act:'unlock:'+k });
     const cw=kind==='champ' && Learn.next('champ'); if(cw) L.push({ who:'', text:`（優勝メダルが ひかり、${Learn.slot(cw)}の らんに「${cw}」の 文字が うかびあがった！）`, act:'unlock:'+cw });
     Dialog.play({ main:L }).then(()=>{ if(prize>0) Wallet.add(prize,'アリーナの ほうび'); if(kind==='champ' && !Inv.has('arena_medal')) Inv.add('arena_medal',1); saveGame(); }); },
+  // バトルの とちゅうで やめる（ほうびは なし／海賊の 決闘は まけ あつかい）
+  async quit(){ const S=this.st; if(!S || S.done || Dialog.active) return; const pir=S.mode==='pirate';
+    let ok=false; await Dialog.play({ main:[ { who:'', text: pir ? 'たたかいを 中断しますか？（バルバとの 決闘は まけ あつかいに なります）' : 'たたかいを 中断しますか？（この たたかいの ほうびは もらえません）',
+      choices:[ { label:'中断する', goto:'yes' }, { label:'つづける', goto:'no' } ] } ], yes:[ { who:'', text:'（たたかいを 中断した……）', act:'arenaQuit' } ], no:[ { who:'', text:'（よし、つづけよう！）' } ] });
+    if(!this.quitOk || this.st!==S) return; this.quitOk=false; if(pir) return Pirate.end('lose');
+    S.done=true; S.busy=true; this.clearEnemies(); this.hud(false); FX.later(.1,()=>Quick.battleEnd()); this.st=null; Buffs.stop('slow');
+    if(Game.mana<1){ Game.mana=1; renderMana(); } saveGame(); await Areas.goTo(S.area==='arena'||!S.area?'arenagate':S.area, S.area==='arena'||!S.area?'fromArena':undefined);
+    Dialog.play({ main:[ { who:this.clerkName(), text:'あら、とちゅうで やめちゃったんですね。……また いつでも どうぞ！' } ] }); },
   speedMul(){ const S=this.st; return S && S.flood && !Buffs.get('speed') ? .3 : 1; },   // ミズハの 水：かぜのあし が ないと 70%ダウン
   update(dt){ if(this.crowdT>0){ this.crowdT-=dt; } const w=world; if(this.st && Areas.current===(this.st.area||'arena')) ArenaFx.update(dt); if(Areas.current==='outside') PhantomShop.sync();
     if(w.flags) for(const f of w.flags) f.rotation.z=Math.sin(T*3+f.position.x)*.15;
@@ -9053,13 +9064,14 @@ function buildTown(a){
   // 学校の 階段の ひだりの 釣り池
   { const Pd=TOWN.pond, g=new THREE.Group(); g.position.set(Pd.x,0,Pd.z); ROOT.add(g);
     const rim=mesh(new THREE.CylinderGeometry(1,1.08,.22,40), toon('#9a948a',{ map:TEX.stone }), 0,.11,0, g); rim.scale.set(Pd.rx+.5,1,Pd.rz+.5); outline(rim,1.01);
-    const w=mesh(new THREE.CircleGeometry(1,40), toon('#4aa8d8',{ transparent:true, opacity:.9 }), 0,.2,0, g); w.rotation.x=-Math.PI/2; w.scale.set(Pd.rx,Pd.rz,1);
-    for(const [x,z,c] of [[-.5,.2,'#ffffff'],[.3,-.3,'#ffd23f'],[.6,.4,'#ff8ab0']]){ const pad=mesh(new THREE.CircleGeometry(.5,12), toon('#5aa84a'), x*Pd.rx,.22,z*Pd.rz, g); pad.rotation.x=-Math.PI/2; mesh(new THREE.SphereGeometry(.12,8,6), toon(c), x*Pd.rx,.3,z*Pd.rz, g); }
+    const w=mesh(new THREE.CircleGeometry(1,40), new THREE.MeshToonMaterial({ color:'#3a9ad0', gradientMap:GRAD, emissive:new THREE.Color('#0a3a5a'), emissiveIntensity:.35, transparent:true, opacity:.92 }), 0,.235,0, g); w.rotation.x=-Math.PI/2; w.scale.set(Pd.rx,Pd.rz,1);   // ふちの 石より 上に みずめん
+    for(let i=0;i<3;i++){ const rp=new THREE.Mesh(new THREE.RingGeometry(.3+i*.25,.33+i*.25,32), new THREE.MeshBasicMaterial({ color:'#d8f4ff', transparent:true, opacity:.35 })); rp.rotation.x=-Math.PI/2; rp.position.set(R(-.3,.3)*Pd.rx,.24,R(-.3,.3)*Pd.rz); rp.scale.set(Pd.rx*.5,Pd.rz*.5,1); g.add(rp); }
+    for(const [x,z,c] of [[-.5,.2,'#ffffff'],[.3,-.3,'#ffd23f'],[.6,.4,'#ff8ab0']]){ const pad=mesh(new THREE.CircleGeometry(.5,12), toon('#5aa84a'), x*Pd.rx,.245,z*Pd.rz, g); pad.rotation.x=-Math.PI/2; mesh(new THREE.SphereGeometry(.12,8,6), toon(c), x*Pd.rx,.32,z*Pd.rz, g); }
     for(let i=0;i<14;i++){ const a=i/14*Math.PI*2, rr=mesh(new THREE.DodecahedronGeometry(R(.35,.6),0), toon('#8a8478',{ map:TEX.stone }), Math.cos(a)*(Pd.rx+.55),.2,Math.sin(a)*(Pd.rz+.55), g); rr.rotation.set(R(0,3),R(0,3),0); }
     for(const [x,z] of [[-.9,-.7],[.95,-.6]]){ for(let k=0;k<5;k++){ const r=mesh(new THREE.CylinderGeometry(.03,.03,R(.8,1.3),4), toon('#6a8a3a'), x*Pd.rx+R(-.3,.3),.5,z*Pd.rz+R(-.3,.3), g); r.rotation.set(R(-.2,.2),0,R(-.2,.2)); } }
     const sg=signPlaque('Fishing Pond',1.6,.42); sg.position.set(Pd.x+Pd.rx*.55,1.2,Pd.z+Pd.rz+1.1); sg.rotation.y=0; ROOT.add(sg); mesh(new THREE.CylinderGeometry(.05,.05,1.2,6), toon('#6a4a2a'), Pd.x+Pd.rx*.55,.6,Pd.z+Pd.rz+1.05);
     addBox(Pd.x-Pd.rx-.4,Pd.x+Pd.rx+.4,Pd.z-Pd.rz-.4,Pd.z+Pd.rz+.4);
-    Fish.ponds.outside={ x:Pd.x, z:Pd.z, r:Pd.rz, bx:Pd.x, bz:Pd.z+Pd.rz*.4, y:.2, fish:Pd.fish };
+    Fish.ponds.outside={ x:Pd.x, z:Pd.z, r:Pd.rz, bx:Pd.x, bz:Pd.z+Pd.rz*.4, y:.24, fish:Pd.fish };
     triggers.push({ label:'つりを する', x:Pd.x, z:Pd.z+Pd.rz+1.2, r:1.4, action:()=>Fish.start() }); }
   Feathers.build();
   // 森・洞窟・駅へ つづく 道（大通りから よこに のびる）
