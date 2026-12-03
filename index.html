@@ -8346,6 +8346,7 @@ function buildArena(a){
     const f=mesh(new THREE.PlaneGeometry(1.4,.8), toon(pick(cols),{ side:THREE.DoubleSide }), Math.sin(th)*r,14.4,Math.cos(th)*r, P); f.rotation.y=th+Math.PI/2; world.flags=(world.flags||[]).concat([f]); }
   for(const sx of [-1,1]){ const fire=glowSprite('#ffb040',1.4,.9); fire.position.set(sx*2.6,3.4,Rf-.6); P.add(fire); world.lanterns.push({ s:fire, ph:sx, base:1.4 }); }
   colliders.push({ t:'ring', x:0, z:0, r:Rf-.7 });
+  triggers.push({ labelFn:()=>Arena.st?null:'アリーナの 入り口へ もどる', x:0, z:0, r:60, action:()=>{ if(!Arena.st) Areas.goTo('arenagate','fromArena'); } });   // バトルが ないのに 中に いたら（とじこめ たいさく）
 }
 
 /* =========================================================
@@ -9410,9 +9411,13 @@ async function boot(){
   } else Clock.hour=6.5;
   Areas.ensure('lobby'); if(sv && dummy) dummy.count=sv.dummy|0;
   const opened=sv && sv.flags && sv.flags.opened;
-  const start = opened && Areas.registry[sv.area] && Areas.registry[sv.area].build ? sv.area : 'dorm';
+  let start = opened && Areas.registry[sv.area] && Areas.registry[sv.area].build ? sv.area : 'dorm';
+  // バトルの とちゅうで タブを とじた／ひらきなおした：とじこめられないよう 入り口へ もどす
+  const BATTLE_ONLY={ arena:['arenagate','fromArena'] }, safe=BATTLE_ONLY[start];
+  if(safe){ start=safe[0]; FX.later(1.2,()=>toast('（バトルは 中断された……アリーナの 入り口に もどってきた）',3200)); }
   Areas.activate(Areas.ensure(start));
-  if(opened && isFinite(sv.x) && isFinite(sv.z)){ player.pos.set(sv.x,0,sv.z); player.yaw=sv.yaw||0; player.pitch=sv.pitch??-.06; resolve(player.pos, CFG.radius); player.y=groundAt(player.pos.x,player.pos.z); }
+  if(safe) Areas.place(safe[0],safe[1]);
+  else if(opened && isFinite(sv.x) && isFinite(sv.z)){ player.pos.set(sv.x,0,sv.z); player.yaw=sv.yaw||0; player.pitch=sv.pitch??-.06; resolve(player.pos, CFG.radius); player.y=groundAt(player.pos.x,player.pos.z); }
   else Areas.place('dorm','wake');
   Game.mana=Math.min(Game.mana, manaMax());
   Board.draw();   // 黒板に きょう（さいごに）ならった 文字を かく
