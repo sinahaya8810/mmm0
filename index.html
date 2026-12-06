@@ -526,6 +526,7 @@ if(!window.DEBUG){ ['log','info','warn','error','debug','trace','table','dir'].f
       <div class="row">天気<div class="seg" id="gmWeather"><button data-w="sunny">晴れ</button><button data-w="rain">雨</button><button data-w="fog">霧</button><button data-w="star">星</button></div></div>
       <div class="row">周回<div class="seg" id="gmCycle"><button data-c="1">1周目</button><button data-c="2">2周目</button><button data-c="3">3周目</button></div></div>
       <div class="gmBtns">
+        <button id="gmC1">1周目の 文字を 解放</button><button id="gmC2">2周目までの 文字を 解放</button><button id="gmC3">3周目までの 文字を 解放</button>
         <button id="gmAll">魔法文字を ぜんぶ解放</button><button id="gmFoot">あしあとを ぜんぶ表示</button>
         <button id="gmLove">好感度 MAX</button><button id="gmToma">トマと つきあう</button>
         <button id="gmMana">魔力 全回復</button><button id="gmMoney">コイン ＋1000</button>
@@ -5755,6 +5756,15 @@ const GM = {
   setup(){
     $('gmDayM').onclick=()=>this.day(-1); $('gmDayP').onclick=()=>this.day(1); $('gmDayM5').onclick=()=>this.day(-5); $('gmDayP5').onclick=()=>this.day(5);
     [...$('gmCycle').children].forEach(b=>b.onclick=()=>{ Game.cycle=+b.dataset.c; Story.updateGoal(); saveGame(); this.render(); toast(`${Game.cycle}周目に した`); });
+    // 周ごとに 手に入る 文字（その周までの ぶん を まとめて）
+    const cycleWords=n=>{ const S=new Set(), add=(L,c)=>{ if(c<=n) (L||[]).forEach(w=>GLYPH_SLOT[w]&&S.add(w)); };
+      add(MAGIC.firstLesson,1); add(MAGIC.classOrder,1); add(MAGIC.specialClass,2); add(MAGIC.thirdClass,3);
+      for(const o of Object.values(MAGIC.learn)) for(const [c,L] of Object.entries(o)) add(L,+c);
+      add(['すき','こいびと','やくそく','ふしぎ'],1);
+      add(['つくる','かこ','みらい','しんじつ','きおく','あしあと','まもの',...Object.keys(MAGIC.places)],2);
+      add(['きせき'],3); return [...S]; };
+    [1,2,3].forEach(n=>$('gmC'+n).onclick=()=>{ const L=cycleWords(n), b=Game.unlocked.size; L.forEach(w=>unlockWord(w,true)); Game.mana=manaMax(); renderMana(); renderGrimSafe(); Story.updateGoal(); saveGame();
+      toast(`${n}周目までの 文字 ${L.length}こ（あたらしく ${Game.unlocked.size-b}こ）を 解放した`,2600); });
     $('gmAll').onclick=()=>{ Object.keys(GLYPH_SLOT).forEach(w=>unlockWord(w,true)); Game.mana=manaMax(); renderMana(); renderGrimSafe(); Story.updateGoal(); saveGame(); toast(`魔法文字 ${Game.unlocked.size}こ ぜんぶ 解放した`); };
     $('gmFoot').onclick=()=>{ $('settings').classList.add('hidden'); Mystery.revealAll(); };
     $('gmLove').onclick=()=>{ this.names().forEach(n=>Game.love[n]=100); Love.dirty=true; saveGame(); toast('みんなの 好感度を MAXに した'); };
