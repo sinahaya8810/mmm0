@@ -380,7 +380,7 @@ body.talking #mana{visibility:hidden}
 #invisFx.on{opacity:1}
 #hurtFx{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 40%,rgba(255,20,20,.6) 100%)}
 #hurtFx.on{animation:hurt .5s ease-out}
-#darkFx{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .6s;background:radial-gradient(circle at center,rgba(0,0,0,0) 14%,rgba(8,0,16,.94) 34%,rgba(0,0,0,.98) 100%)}
+#darkFx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(circle at center,rgba(0,0,0,0) 14%,rgba(8,0,16,.94) 34%,rgba(0,0,0,.98) 100%)}
 #darkFx.on{opacity:1}
 @keyframes hurt{0%{opacity:1}100%{opacity:0}}
 #bossHud{position:fixed;left:50%;top:calc(112px + var(--sa-t));transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
@@ -452,6 +452,7 @@ if(!window.DEBUG){ ['log','info','warn','error','debug','trace','table','dir'].f
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="darkFx"></div><!-- くらい えんしゅつは ボタンより 下に -->
 
 <div id="ui">
   <div id="top">
@@ -583,7 +584,7 @@ if(!window.DEBUG){ ['log','info','warn','error','debug','trace','table','dir'].f
 </div>
 
 <div id="invisFx"></div>
-<div id="hurtFx"></div><div id="darkFx"></div>
+<div id="hurtFx"></div>
 <div id="arenaHud" class="hidden"><div class="bTop"><b id="arenaTitle">第1試合</b><div class="bBar"><i id="arenaFill"></i></div></div><div id="arenaHearts" class="hearts"></div><button id="arenaQuit">中断する</button></div>
 <div id="arenaBanner"></div>
 <div id="bossHud" class="hidden"><div class="bTop"><b>魔王</b><div class="bBar"><i id="bossFill"></i></div></div><div id="hearts"></div></div>
@@ -679,7 +680,7 @@ window.MAGIC = {
     sea:{ 1:['かいぞく'] },                                          // ほしなみ海岸「うみの本屋」の 海の魔導書
     oldBook:{ 1:['とびら'], 2:['のぞく'], 3:['暴風'] },                          // 図書館1階の 古びた本
     lib2:{ 1:['みる','なおる'], 3:['氷河'] },                                    // 図書館2階の 本
-    mogu:{ 1:['いわ','ほる'] }, chest:{ 1:['たから'] },              // 洞窟の モグー／たからばこ
+    mogu:{ 1:['いわ','ほる'] }, smallChest:{ 1:['たから'] },              // 洞窟の モグー／たからばこ
     elf:{ 1:['きく','おとす'] }, lostBook:{ 1:['きのみ'] },          // 森の リーフィ／森の おとしものの 本
     principal:{ 2:['おぼえる','ばしょ'] },                           // 2周目の 授業を ぜんぶ おえると 校長が
     pirate:{ 1:['へんしん'], 2:['バルバ'], 3:['津波'] },
@@ -688,7 +689,7 @@ window.MAGIC = {
     rivalName:{ 2:['ホムラ','ミズハ','ツタ','ヨゾラ','レオ'] },       // 2周目の 対人戦で その出場者に 3回 かつ
   },
   learnHint: { frog:'中庭の ケロすけが おやすみの日に おしえてくれる', prank:'魔女の店の「いたずらの魔導書」', grimoire:'街の 道具屋カンカンの「魔導書」', sea:'ほしなみ海岸「うみの本屋」の「海の魔導書」',
-    oldBook:'図書館の 古びた本', lib2:'図書館 2階の 本', mogu:'洞窟の モグーが おしえてくれる', chest:'洞窟の たからばこ', elf:'森の エルフ リーフィが おしえてくれる', lostBook:'森の どこかに おちている 本',
+    oldBook:'図書館の 古びた本', lib2:'図書館 2階の 本', mogu:'洞窟の モグーが おしえてくれる', chest:'洞窟の たからばこ', smallChest:'洞窟の おくの 小部屋の ちいさな たからばこ', elf:'森の エルフ リーフィが おしえてくれる', lostBook:'森の どこかに おちている 本',
     principal:'？？？', pirate:'？？？（海の むこうの だれかに かつと……）', champ:'？？？（アリーナの てっぺんで……）', rivalName:'？？？（アリーナで なんども たたかった あいてから……）',
     forestBook:'？？？（森の なぞの 木の おく……）', caveBook:'？？？（洞窟の ふういんの おく……）',
     giant:'？？？（森や 洞窟の ぬしを たおすと……）', sealBook:'？？？（あしあとの さきの まっしろな 部屋……）', pastMaou:'？？？（とおい 日の 魔王が……）' },
@@ -1477,6 +1478,8 @@ window.TOWN = {
   ],
   // 街の 住民：head:'kid'（はだ＋髪＋ぼうし）と outfit（ふく）で ひとりずつ 個性を（くわしくは エンジンの「街の 人の ふく」）
   people: [
+    { name:'ケロべえ', custom:'frog', static:true, x:-7.6, z:10.4, yaw:-Math.PI/2, height:1.0, labelY:1.48,   // ケロすけの おじさん（街の 釣り池）
+      lines:['ケロ……わしは ケロべえ。ケロすけの おじさんケロ。','この 池の 魚は うまいケロよ〜。','うたが きこえると、つい 魚を わけたく なるケロ♪'], reactLines:['ケロッ!? びっくりしたケロ','わかいもんは げんきケロ〜'] },
     { name:'Tomatin', g:'m', head:'kid', skin:'#ffe0c4', hand:'#ffe0c4', hair:{ style:'spiky', c:'#c8402a' }, hat:{ k:'tomato' }, outfit:{ type:'overalls', c:'#3a6ac8', top:'#fff4e0', legs:'#3a6ac8', shoes:'#c8402a' }, x:-2, z:24, yaw:0, wander:3, lines:['トマチンだよ！ 街は はじめて？','学校の 生徒さんって かっこいいなあ'] },
     { name:'Garnet', g:'f', head:'kid', skin:'#ffe8d6', hand:'#ffe8d6', hair:{ style:'long', c:'#5a2a3a', bangs:true }, hat:{ k:'tiara', c:'#c8304a' }, outfit:{ type:'dress', c:'#c8304a', c2:'#ffe8f0', flare:.28, bow:'#ffd23f', legs:'#ffe8d6', shoes:'#5a2a3a' }, x:2.5, z:30, yaw:3, wander:2.5, lines:['ガーネットよ。きらきらの お店 さがしてるの','雑貨屋ポポの 小物、とっても かわいいのよ'] },
     { name:'Daisy', g:'f', head:'kid', skin:'#ffe2c8', hand:'#ffe2c8', hair:{ style:'twin', c:'#e8b040', tie:'#ffffff' }, hat:{ k:'daisy', c:'#ffd23f' }, outfit:{ type:'dress', c:'#ffffff', c2:'#ffd23f', dots:true, legs:'#ffe2c8', shoes:'#e8a030', bag:'#ffd23f' }, x:-5, z:40, yaw:1, wander:2.5, lines:['デイジーです。花屋さんの 常連なの','広場の 井戸の 水は つめたくて おいしいよ'] },
@@ -1541,7 +1544,7 @@ window.CAVE = {
   ],
   water: { x:9, z:20, rx:5.5, rz:3.6 },
   plugs: [ { id:'b1', kind:'break', x:21.8, z:34.5, r:1.7 }, { id:'s1', kind:'seal', x:49, z:7.3, r:1.7 } ],
-  start: [36,62.6], exit: [36,64.2], mogu: [34,57.2], fishing: [11,24.8], chest: [58,5.6],
+  start: [36,62.6], exit: [36,64.2], mogu: [34,57.2], fishing: [11,24.8], chest: [58,5.6], smallChest: [22.8,7.2],
   digs: [[33,56],[24,39],[16,29],[8,27],[17,22],[38,33],[44,30],[34,14],[39,16],[25,8],[22,44],[51,46],[62,22],[56,29],[57,7]],
   monsters: [ ['mizu',56,23],['hono',62,27],['kusa',58,29],['mizu',63,22],['bat',57,25],['bat',61,24],['golem',59,21],['doku',57,27],['hikari',61,22],
               ['doku',34,13,'deep'],['hikari',38,15,'deep'] ],   // 4つめ＝いる へや（なければ まものの へや）
@@ -5010,12 +5013,12 @@ const SPECIALS = {
   pushStacks(){ TimeTrip.pushStacks(); }, readBook(){ Mystery.readNear('book'); }, seeRunes(){ Mystery.readNear('see'); },
   toFuture(){ TimeTrip.cast('future'); }, toPast(){ TimeTrip.cast('past'); }, promiseLove(sp,fwd){ TimeTrip.promise(pickTarget(fwd)); },
   summonRival(sp){ Summon.call(sp.param); },
-  frogSong(sp){ const near=npcs.filter(n=>n.group.visible && n.group.position.distanceTo(player.pos)<10);
+  frogSong(sp){ Kerobe.sing(); const near=npcs.filter(n=>n.group.visible && n.group.position.distanceTo(player.pos)<10);
     const who = sp.param==='all' ? near : sp.param==='friend' ? near.filter(n=>Food.isFriend(n)).slice(0,1) : [];
     for(let i=0;i<10;i++) FX.later(i*.25,()=>FX.spawn({ tex:TEX.note||TEX.sparkle, color:pick(['#7ad86a','#b8f08a','#ffffff']), add:true, pos:new V3(player.pos.x+R(-.5,.5),player.y+1.4,player.pos.z+R(-.5,.5)), vel:new V3(R(-.3,.3),R(.8,1.4),R(-.3,.3)), life:1.4, size:.3, end:0 }));
     who.forEach((n,i)=>FX.later(.3+i*.25,()=>{ Bubbles.show(n,pick(['ケロケロ♪','ケロケロ ケロ〜♪','ゲコゲコ♪','クワッ クワッ♪']),2.6); n.fx.hop=.8; FX.emote&&FX.emote(n,'うたう'); }));
     if(sp.param==='all' && !who.length) FX.later(.6,()=>toast('（……まわりに だれも いなかった。かえるの 声だけが ひびいた）',2400)); },
-  sing(){ npcs.filter(n=>n.group.position.distanceTo(player.pos)<10).forEach((n,i)=>FX.later(i*.2,()=>{ Bubbles.show(n,pick(['ら〜ら〜ら〜♪','る〜る〜る〜♪','ケロケロ〜♪']),2.6); n.fx.hop=.8; FX.emote(n,'うたう'); })); },
+  sing(){ Kerobe.sing(); npcs.filter(n=>n.group.position.distanceTo(player.pos)<10).forEach((n,i)=>FX.later(i*.2,()=>{ Bubbles.show(n,pick(['ら〜ら〜ら〜♪','る〜る〜る〜♪','ケロケロ〜♪']),2.6); n.fx.hop=.8; FX.emote(n,'うたう'); })); },
   heartSight(sp,fwd){ Love.sightUntil=T+(sp.sec||40*sp.dur); Love.dirty=true; Buffs.set('heart',sp.name,sp.sec||40*sp.dur);
     const ts = sp.target==='all' ? npcs.filter(n=>n.group.position.distanceTo(player.pos)<9) : [pickTarget(fwd)].filter(Boolean);
     ts.filter(t=>t.def).forEach((t,i)=>FX.later(.5+i*.25,()=>Love.voice(t)));
@@ -6613,6 +6616,11 @@ function buildCave(a){
   mesh(new THREE.BoxGeometry(.8,.5,.5), toon('#a8682a',{ map:TEX.wood }), 0,.25,0, ch); const lid=mesh(new THREE.CylinderGeometry(.25,.25,.8,12,1,false,0,Math.PI), toon('#c8883a',{ map:TEX.wood }), 0,.5,0, ch); lid.rotation.z=Math.PI/2;
   mesh(new THREE.BoxGeometry(.14,.18,.06), toon('#ffd23f'), 0,.45,.26, ch); addCircle(cp.x,cp.z,.5); world.cull.push({ g:ch, x:cp.x, z:cp.z, y:.5, r:1, far:20 });
   triggers.push({ labelFn:()=>Game.flags.caveChest?'からっぽの たからばこ':'たからばこを あける', x:cp.x, z:cp.z, r:1.3, action:()=>Cave.openChest() });
+  { const sp=cavePos(...C.smallChest), sc=new THREE.Group(); sc.position.set(sp.x,0,sp.z); sc.rotation.y=.6; ROOT.add(sc);   // おくの 小部屋の ちいさな たからばこ（「たから」の 文字）
+    mesh(new THREE.BoxGeometry(.6,.38,.4), toon('#8a5a2a',{ map:TEX.wood }), 0,.19,0, sc); const lid2=mesh(new THREE.CylinderGeometry(.2,.2,.6,12,1,false,0,Math.PI), toon('#a86a32',{ map:TEX.wood }), 0,.38,0, sc); lid2.rotation.z=Math.PI/2;
+    mesh(new THREE.BoxGeometry(.1,.14,.05), toon('#ffd23f'), 0,.34,.21, sc); const gl=glowSprite('#ffe27a',.9,.5); gl.position.y=.7; sc.add(gl); Cave.smallLid=lid2;
+    addCircle(sp.x,sp.z,.4); world.cull.push({ g:sc, x:sp.x, z:sp.z, y:.4, r:1, far:20 });
+    triggers.push({ labelFn:()=>Game.flags.caveSmallChest?'からっぽの ちいさな はこ':'ちいさな たからばこを あける', x:sp.x, z:sp.z, r:1.2, action:()=>Cave.openSmallChest() }); }
   CaveBox.day=null; CaveBox.list=[]; CaveBox.trig(); FX.later(0,()=>CaveBox.build());
   // ほれる ばしょ（ふだんは 見えない）
   Cave.spots=C.digs.map(([i,j],n)=>{ const p=cavePos(i+.5,j+.5), m=new THREE.Mesh(new THREE.CircleGeometry(.45,20), new THREE.MeshBasicMaterial({ color:'#ffe27a', transparent:true, opacity:.7, depthWrite:false, blending:THREE.AdditiveBlending }));
@@ -6715,6 +6723,11 @@ Object.assign(Cave, {
     const tw=Learn.next('chest');
     Dialog.play({ main:[ { who:'', text:'（ふるい たからばこを あけた……）' }, { who:'', text:'🌟「ほしくずの かけら」と 💎まりょく結晶×3、100コインを 手に入れた！' },
       ...(tw?[ { who:'', text:`（はこの そこに、ひかる 文字が きざまれている……${Learn.slot(tw)}の らんに「${tw}」の 文字が うかびあがった！）`, act:'unlock:'+tw } ]:[]) ] }); saveGame(); },
+  openSmallChest(){ const tw=Learn.next('smallChest');
+    if(Game.flags.caveSmallChest){ if(tw) Dialog.play({ main:[ { who:'', text:`（はこの そこに ひかる 文字……「${tw}」を おぼえた！）`, act:'unlock:'+tw } ] }); else toast('からっぽだ。',1400); return; }
+    Game.flags.caveSmallChest=true; if(this.smallLid) this.smallLid.rotation.x=-1.1; Wallet.add(30,false);
+    Dialog.play({ main:[ { who:'', text:'（ほこりを かぶった ちいさな たからばこを あけた……）' }, { who:'', text:'（30コインと、ふるい 紙きれが はいっていた）' },
+      ...(tw?[ { who:'', text:`（紙きれに かかれた 文字が ひかりだした……${Learn.slot(tw)}の らんに「${tw}」の 文字が うかびあがった！）`, act:'unlock:'+tw } ]:[]) ] }); saveGame(); },
   moguTalk(n){ n.busy=3; n.fx.hop=.4; const learn=Learn.list('mogu').filter(w=>!isOpen(w));
     if(learn.length){ Dialog.play({ main:[
       { who:'モグー', text:'おっと、まぶしい……いや、くらいか。オイラは モグー。この 洞窟の あんないやさ。' },
@@ -7404,6 +7417,14 @@ const Giants = { mons:{},
       ...(w?[ { who:'', text:'（あとに のこった ひかりが、本の なかへ すいこまれていく……）' }, { who:'', text:`（${Learn.slot(w)}の らんに「${w}」の 文字が うかびあがった！）`, act:'unlock:'+w } ]:[]) ] }); },
 };
 // 2周目の ミッション：つなぐ（電線・なかなおり）／まわす（水車）、うばう（魔力）
+// 街の 釣り池の ケロべえ：うたう魔法を きくと 魚を くれる（1日1回）
+const Kerobe = {
+  sing(){ if(Areas.current!=='outside') return; const n=npcs.find(x=>x.name==='ケロべえ'); if(!n || n.group.position.distanceTo(player.pos)>10) return;
+    FX.later(1.2,()=>{ Bubbles.show(n,'ケロケロ〜♪ いい うたケロ！',2.4); n.fx.hop=.8;
+      if(Game.flags.kerobeDay===Game.day) return FX.later(1.6,()=>Bubbles.show(n,'きょうの 魚は もう あげたケロ。また あしたケロ〜',2.6));
+      Game.flags.kerobeDay=Game.day; const L=TOWN.pond.fish, tot=L.reduce((a,b)=>a+b[1],0); let r=R(0,tot), id=L[0][0]; for(const [k,w] of L){ if((r-=w)<=0){ id=k; break; } }
+      FX.later(1.4,()=>{ Inv.add(id,1); saveGame(); Dialog.play({ main:[ { who:'ケロべえ', text:'うたの おれいケロ。この 池で とれた 魚ケロ〜♪' }, { who:'', text:`（${ITEMS[id].icon}「${ITEMS[id].name}」を もらった！）` } ] }); }); }); },
+};
 const Jobs = { wheel:null, wire:null,
   W:{ x:-20.7, z:9.2 }, L:{ x:4.8, z:34 },
   quarrel(){ return (Game.cycle||1)>=2 && isOpen('つなぐ') && !Game.flags.quarrelFixed; },
@@ -8525,7 +8546,7 @@ const ArenaFx = {
   aoe(x,z,r,delay,dmg,col,opt={}){ const m=new THREE.Mesh(new THREE.CircleGeometry(r,40), new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:.1, depthWrite:false }));
     m.rotation.x=-Math.PI/2; m.position.set(x,.07,z); this.root().add(m); this.aoes.push({ m, x, z, r, t:0, delay, dmg, col, ...opt }); },
   poof(e){ for(let i=0;i<16;i++) FX.spawn({ tex:TEX.sparkle, color:'#ffffff', add:true, pos:e.center(), vel:FX.rndDir().multiplyScalar(2), life:.4, size:.3, end:0 }); e.group.visible=false; },
-  dark(on){ let d=$('arenaDark'); if(!d){ d=document.createElement('div'); d.id='arenaDark'; d.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity 1.2s;background:radial-gradient(circle at 50% 55%, rgba(0,0,20,.35) 0%, rgba(5,0,25,.96) 55%)'; document.body.appendChild(d); }
+  dark(on){ let d=$('arenaDark'); if(!d){ d=document.createElement('div'); d.id='arenaDark'; d.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(circle at 50% 55%, rgba(0,0,20,.35) 0%, rgba(5,0,25,.96) 55%)'; document.body.insertBefore(d,$('ui')); }
     d.dataset.on=on?'1':''; d.style.opacity=on && !Buffs.get('light')?1:0; },
   skill(r){ const S=Arena.st, p=r.group.position; r.skN++;
     switch(r.key){
@@ -8554,7 +8575,8 @@ const ArenaFx = {
   leoCharge(r){ if(r.charging) return; r.charging=MAGIC.arena.leoCharge; r.chargeMax=r.charging; Arena.orbs.forEach(o=>{ o.s.removeFromParent(); o.ring.removeFromParent(); }); Arena.orbs=[];
     for(const c of this.clones) if(!c.dead){ c.dead=1; this.poof(c); }
     const g=glowSprite('#3a0050',1,.9); g.position.y=2.6; r.group.add(g); r.chargeG=g; Arena.banner('……！？','レオが 立ちどまった……邪悪な 力が あつまっていく！');
-    Bubbles.show(r,'グ……オ……オオオ……！ スベテヲ……ケシトバス……！',3); this.dark(true); Arena.st.leoDark=true; },
+    Bubbles.show(r,'グ……オ……オオオ……！ スベテヲ……ケシトバス……！',3); this.dark(true); Arena.st.leoDark=true;
+    const cure=['へんしん','なく','かいぞく']; if(cure.every(isOpen)){ setSlots(cure); renderMini(); updateCast(); flashMini(); FX.later(1.6,()=>toast('いまだ！「へんしん・なく・かいぞく」が セットされた！ 発動しよう！',3200)); } },
   chargeTick(r,dt){ r.charging-=dt; const k=1-r.charging/r.chargeMax; r.chargeG.scale.setScalar(1+k*7); r.chargeG.material.opacity=.6+.3*Math.sin(T*12);
     r.rig.rotation.z=Math.sin(T*30)*.03*k; if(Math.random()<dt*40){ const a=R(0,6.28), d=R(4,9); FX.spawn({ tex:TEX.sparkle, color:pick(['#b04aff','#ff1a3a','#2a0030']), pos:new V3(r.group.position.x+Math.cos(a)*d,R(.5,3),r.group.position.z+Math.sin(a)*d), vel:new V3(-Math.cos(a)*d,1,-Math.sin(a)*d), life:1, size:.4, end:0 }); }
     const sec=Math.ceil(r.charging); if(sec!==r._sec){ r._sec=sec; if(sec<=10 && sec>0) Arena.banner(`${sec}`,'邪悪な 波動が あふれだす……！'); }
