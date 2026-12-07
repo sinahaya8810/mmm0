@@ -23,6 +23,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#20160c;font-family:va
 button{font-family:inherit;border:none;cursor:pointer;color:inherit;padding:0}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #ui{position:fixed;inset:0;pointer-events:none}
+body.nomagic #mini,body.nomagic #quick,body.nomagic #castBtn,body.nomagic #mana,body.nomagic #broomBtn,body.nomagic #buffs{display:none!important}
+#plushView{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(10,8,20,.55);pointer-events:none;opacity:0;transition:opacity 1.6s}
+#plushView.on{opacity:1}
+#plushView canvas{width:min(70vw,380px);height:auto;border-radius:24px;border:6px solid #c8a46a;box-shadow:0 0 40px rgba(255,240,200,.5);background:#efe4cc}
 .pe{pointer-events:auto}
 
 /* 上部 */
@@ -526,6 +530,7 @@ if(!window.DEBUG){ ['log','info','warn','error','debug','trace','table','dir'].f
       <div class="row">天気<div class="seg" id="gmWeather"><button data-w="sunny">晴れ</button><button data-w="rain">雨</button><button data-w="fog">霧</button><button data-w="star">星</button></div></div>
       <div class="row">周回<div class="seg" id="gmCycle"><button data-c="1">1周目</button><button data-c="2">2周目</button><button data-c="3">3周目</button></div></div>
       <div class="gmBtns">
+        <button id="gmW4">魔王討伐後（4周目）へ</button>
         <button id="gmC1">1周目の 文字を 解放</button><button id="gmC2">2周目までの 文字を 解放</button><button id="gmC3">3周目までの 文字を 解放</button>
         <button id="gmAll">魔法文字を ぜんぶ解放</button><button id="gmFoot">あしあとを ぜんぶ表示</button>
         <button id="gmLove">好感度 MAX</button><button id="gmToma">トマと つきあう</button>
@@ -1360,9 +1365,9 @@ window.STORY = {
       { who:'', text:'（きせきの ひかりが、金色の ベールごと 校長を つつみこんだ――）' },
       { who:'お日さま校長', text:'……みごとじゃ、{name}。もう わしが 教えることは なにも ない。' },
       { who:'お日さま校長', text:'きみは 魔法を「ちから」だけでなく「こころ」で つかえるように なった。……それが ほんとうの つよさじゃ。' },
-      { who:'お日さま校長', text:'さあ……時間が まきもどる。こんどは なにも かくさず、さいしょから いっしょに すごそう。' },
+      { who:'お日さま校長', text:'……じゃが、ひとつだけ ……きみに あやまらねば ならんことが ある。' },
+      { who:'お日さま校長', text:'この 魔法の せかいは……もうすぐ おわる。きみが「ほんとうの こと」を 知る ときが きたのじゃ……' },
       { who:'', text:'（まばゆい ひかりが あふれ、すべてが しろく とけていく……）' },
-      { who:'', text:'〜 おしまい 〜　あそんでくれて ありがとう！　時間が まきもどり、ゲームは さいしょから はじまります。', act:'ending' },
     ],
     good:[
       { who:'', text:'きせき・まもる・みんな ―― 本の 144文字 すべてが かがやき、あたたかい ひかりが あふれだした。', dark:true },
@@ -2165,7 +2170,7 @@ const COMBO_MAP = new Map(MAGIC.combos.map(c=>[c.words.join('|'), c]));
 const gdat = w => MAGIC.glyph[w] || {};
 // ゲームの進みぐあい（セーブされる）
 const Game = { mana:MAGIC.mana.start, love:{}, partner:null, talked:{}, missionDone:{}, name:'', day:1, flags:{}, unlocked:new Set(), found:new Set(), lastClassDay:0, money:0, items:{}, cycle:1 };
-const isOpen = w => Game.unlocked.has(w);
+const isOpen = w => !Game.flags.world4 && Game.unlocked.has(w);   // 4周目は 本が まっしろ
 // 授業いがいの 入手先：いまの 周回までの 文字（まだ 本に ない 文字は とばす）
 const Learn = { list(k){ const L=MAGIC.learn[k]||{}, c=Game.cycle||1; return Object.keys(L).filter(n=>+n<=c).flatMap(n=>L[n]).filter(w=>GLYPH_SLOT[w]); },
   next(k){ return this.list(k).find(w=>!isOpen(w)); }, slot(w){ return ['','①','②','③'][GLYPH_SLOT[w]]||''; } };
@@ -2643,7 +2648,7 @@ function faceTex(style){
   const t = typeof style==='string' ? oldFaceTex(style) : charFaceTex(style);
   faceCache.set(key,t); return t;
 }
-function faceMat(style){ const m=new THREE.MeshToonMaterial({ map:faceTex(style), transparent:true, gradientMap:GRAD, polygonOffset:true, polygonOffsetFactor:-2 }); if(FACE_SINK) FACE_SINK.push(m); return m; }
+function faceMat(style){ const m=new THREE.MeshToonMaterial({ map:faceTex(style), transparent:true, gradientMap:GRAD, polygonOffset:true, polygonOffsetFactor:-2 }); m.userData.face=true; if(FACE_SINK) FACE_SINK.push(m); return m; }
 // 先生・まと 用（もとの 顔）
 function oldFaceTex(style){
   return canvasTex(256,160,(g)=>{
@@ -2905,6 +2910,7 @@ const Areas = {
   place(id, key){ const sp=this.registry[id].spawns, p=sp[key]||sp.start; player.pos.set(p.x,0,p.z); player.yaw=p.yaw; player.pitch=-.06; player.y=groundAt(p.x,p.z); },
   async goTo(id, spawn, msg, force){
     if(!force && !Game.flags.ceremony && this.current==='classroom' && id!=='classroom'){ toast('もうすぐ 入学式が はじまるよ！ 光っている じぶんの せきに すわろう',2600); return; }
+    if(!force && Game.flags.world4){ const m=World4.block(id); if(m){ toast(m,2800); return; } }
     if(!force && Game.flags.inTime==='past' && id!=='maouroom'){ toast('（この 時の 魔王城からは、でられない……）',2200); return; }
     if(this.busy) return; const r=this.registry[id]; if(!r) return; this.busy=true;
     showLoading(msg||`${r.name}へ いどう中…`); await wait(700);
@@ -3275,7 +3281,7 @@ function heroStatue(x,z){
   mesh(new THREE.BoxGeometry(.03,.5,.03), crack, .7,1.1,1.105, S).rotation.z=.4; mesh(new THREE.BoxGeometry(.03,.35,.03), crack, -.8,.7,1.105, S).rotation.z=-.6;
   for(const [mx,mz] of [[-1.25,1.25],[1.3,-1.2],[-1.2,-1.3]]){ const ms=mesh(new THREE.SphereGeometry(.18,8,6), toon('#6a9a52'), mx,.36,mz, S); ms.scale.set(1.3,.35,1); }
   // 勇者
-  const y0=1.77, H=new THREE.Group(); H.position.y=y0; S.add(H);
+  const y0=1.77, H=new THREE.Group(); H.position.y=y0; S.add(H); heroStatue.fig=H;
   const limb=(a,b,r1,r2,mat)=>{ const A=new V3(...a), B=new V3(...b), d=B.clone().sub(A), L=d.length();
     const m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,L,10), mat); m.position.copy(A).addScaledVector(d,.5); m.quaternion.setFromUnitVectors(new V3(0,1,0), d.normalize()); H.add(m); outline(m,1.05); return m; };
   for(const sx of [-1,1]){ const f=mesh(new THREE.BoxGeometry(.24,.14,.44), st2, sx*.22,.07,.06, H); outline(f,1.04); limb([sx*.22,.12,0],[sx*.2,1.0,0],.13,.12,st); mesh(new THREE.SphereGeometry(.12,10,8), st2, sx*.2,.55,.06, H); }
@@ -4192,7 +4198,8 @@ class NPC extends Entity {
     }
   }
   talk(){
-    if(TimeTrip.talk(this)) return; if(Jobs.talk(this)) return;
+    if(this.w4){ World4.inspect(this); return; }
+    if(TimeTrip.talk(this)) return; if(Jobs.talk(this)) return; if(Teach.talk(this)) return;
     if(this.def.custom==='owl'){ if(!seated && Story.classReady()){ Bubbles.show(this, Game.flags.ceremony?'じゅぎょうを はじめますよ。じぶんの せきに ついてくださいね':'まもなく 入学式です。じぶんの せきに すわってくださいね',3.4); return; } Story.lesson(false); return; }
     if(this.def.shop){ ShopMenu.open(this.def.shop,this); return; }
     if(this.def.custom==='frog'){ Frog.talk(this); return; }
@@ -4224,6 +4231,7 @@ class NPC extends Entity {
     const tex=shut?this.faceShut:this.faceOpen; if(this.faceMats[0] && this.faceMats[0].map!==tex) this.faceMats.forEach(m=>m.map=tex);
   }
   update(dt,t){
+    if(this.w4) return;   // 4周目：ただの「もの」
     this.updateFX(dt);
     if(this.faceShut) this.blink(dt);
     const p=this.group.position, toP=new V3(player.pos.x-p.x,0,player.pos.z-p.z), dP=toP.length();
@@ -4655,7 +4663,7 @@ const BigMagic = {
       { who:'', text:'（大魔法の ちからを 1回ぶん さずかった！　時間や 天気を かえる 魔法が つかえる）' },
       { who:'ノワール', text:'大魔法は 世界の ながれを まげる 魔法……つかいどころは よく かんがえるんだよ' } ] }); },
 };
-function castSpell(){
+function castSpell(){ if(Game.flags.world4){ toast('……なにも おこらない。魔法が きえてしまった……',2000); return; }
   if(Dialog.active) return;
   if(T-lastCastT < (MAGIC.castInterval??.8)) return;   // 連射は 0.8秒おき
   const words=spellWords(); if(!words){ toast('①②③の 魔法文字を ぜんぶ えらんでね'); return; }
@@ -5503,7 +5511,7 @@ const Quick = {
       if(this.edit){ b.classList.add('ed'); const ow=document.createElement('span'); ow.className='qb'; ow.textContent='うわがき'; ow.onclick=e=>{ e.stopPropagation(); this.save(i); };
         const del=document.createElement('span'); del.className='qb del'; del.textContent='けす'; del.onclick=e=>{ e.stopPropagation(); this.clear(i); };
         b.append(ow,del); b.onclick=null; }
-      else b.onclick=()=>this.use(i);
+      else { b.style.touchAction='none'; b.onpointerup=e=>{ e.preventDefault(); this.use(i); }; }   // 移動中でも きりかえ OK
       q.append(b); });
   },
 };
@@ -5550,7 +5558,7 @@ function renderGrim(){
   const name=spellName(); $('gname').innerHTML=name ? `「${name}」` : 'じゅもんを くみたてよう';
   { const w=spellWords(); if(w){ const sp=resolveSpell(w), c=spellCost(w,sp.combo);
       $('gname').innerHTML+=`<small style="display:block;font-size:.75em;opacity:.8">魔力 ${c}${sp.lasting?(sp.boost>1?`・効果×${sp.boost}・${sp.sec}秒`:`・${sp.sec}秒 つづく`):''}</small>`; } }
-  { const nd=Story.cycleInfo().need-Game.unlocked.size;
+  if(Game.flags.world4){ $('gcount').innerHTML='おぼえた文字 0 / 144<br>……ページが まっしろだ'; } else { const nd=Story.cycleInfo().need-Game.unlocked.size;
   $('gcount').innerHTML=`おぼえた文字 ${Game.unlocked.size} / ${GRIM_PAGES*KEYS_PER_PAGE}<br>見つけた魔法 ${Game.found.size} / ${MAGIC.combos.length}`+(Game.flags.ceremony && !Game.flags.ended && nd>0 ? `<br>黒い扉が ひらくまで あと ${nd}文字` : ''); }
   const pageNo=p=>MAGIC.pages.filter((q,k)=>q.slot===p.slot && k<=MAGIC.pages.indexOf(p)).length+'/'+MAGIC.pages.filter(q=>q.slot===p.slot).length;
   $('ghL').textContent=pL.title; $('gnL').textContent=pageNo(pL);
@@ -5587,6 +5595,7 @@ function layoutGrim(){
 function openGrim(key){
   if(Dialog.active) return;
   if(!Game.flags.book){ toast('まだ 魔法の本を もっていない。入学式で もらえるらしい'); return; }
+  if(Game.flags.world4 && !Game.flags.w4book){ Game.flags.w4book=true; saveGame(); FX.later(.5,()=>toast('（……ページが まっしろ。文字が ひとつも ない……！？）',3200)); }
   if(key){ editKey=key; grimSpread=spreadOfSlot(key); }
   layoutGrim(); $('grim').classList.remove('hidden'); renderGrim(); $('bookBtn').classList.add('on');
 }
@@ -5623,7 +5632,9 @@ function setupSettings(){
   $('bagBtn').onclick=()=>{ $('bag').classList.contains('hidden') ? Inv.open() : Inv.close(); };
   Diary.init(); Cafe.init(); Fish.init(); ShopMenu.init(); MapView.init(); Layout.init(); $('bagClose').onclick=()=>Inv.close(); $('bag').addEventListener('click',e=>{ if(e.target.id==='bag') Inv.close(); });
   addEventListener('keydown',e=>{ if((e.code==='Enter'||e.code==='KeyE') && Dialog.active) Dialog.next(); });
-  $('castBtn').onclick=()=>{ castSpell(); };
+  // 移動しながらでも 発動できるように：指を おいた しゅんかんに 発動（スティックと 同時タッチでも 反応する）
+  $('castBtn').addEventListener('pointerdown',e=>{ if(Layout.on) return; e.preventDefault(); castSpell(); });
+  $('castBtn').style.touchAction='none';
   $('prompt').onclick=()=>{ const t=promptTrig; if(!t || Dialog.active) return;
     if(t.action){ t.action(); return; }
     if(t.id==='classroom' && !Game.flags.ceremony){ Dialog.play(STORY.notYet); return; }
@@ -5709,6 +5720,7 @@ function runAct(act){
     case 'item': if(!Inv.has(v)) Inv.add(v,1); return false;
     case 'arenaPick': Arena.pick=v; return false;
     case 'arenaQuit': Arena.quitOk=true; return false;
+    case 'recipe': Teach.add(v); return false;
     case 'deckPlus': if(!Wallet.pay(Quick.DECK_PRICE)){ toast(`コインが たりない……（${Quick.DECK_PRICE}コイン）`,2000); return false; }
       Game.flags.deckPlus=(Game.flags.deckPlus||0)+1; if(Array.isArray(Game.flags.deck)) while(Game.flags.deck.length<Quick.DECK_N) Game.flags.deck.push(null); saveGame(); Quick.render&&Quick.render();
       toast(`バトルデッキの 枠が ${Quick.DECK_N}つに なった！`,2200); return false;
@@ -5763,6 +5775,7 @@ const GM = {
       add(['すき','こいびと','やくそく','ふしぎ'],1);
       add(['つくる','かこ','みらい','しんじつ','きおく','あしあと','まもの',...Object.keys(MAGIC.places)],2);
       add(['きせき'],3); return [...S]; };
+    $('gmW4').onclick=()=>{ $('settings').classList.add('hidden'); World4.begin(); };
     [1,2,3].forEach(n=>$('gmC'+n).onclick=()=>{ const L=cycleWords(n), b=Game.unlocked.size; L.forEach(w=>unlockWord(w,true)); Game.mana=manaMax(); renderMana(); renderGrimSafe(); Story.updateGoal(); saveGame();
       toast(`${n}周目までの 文字 ${L.length}こ（あたらしく ${Game.unlocked.size-b}こ）を 解放した`,2600); });
     $('gmAll').onclick=()=>{ Object.keys(GLYPH_SLOT).forEach(w=>unlockWord(w,true)); Game.mana=manaMax(); renderMana(); renderGrimSafe(); Story.updateGoal(); saveGame(); toast(`魔法文字 ${Game.unlocked.size}こ ぜんぶ 解放した`); };
@@ -6914,12 +6927,15 @@ Object.assign(Forest, {
     await wait(1900); m.removeFromParent(); f.classList.remove('on'); f.innerHTML=''; await Areas.goTo('forest','start','……');
     Dialog.play({ main:[ { who:'', text:'（……はっ。気が つくと 森の 入り口で たおれていた）' }, { who:'', text:'（あの ざっそう……ぬいた とたんに すごい 声で さけんだ。あれが うわさの マンドラゴラ……？）' } ] }); },
   elfTalk(n){ n.busy=3; n.fx.hop=.4; const learn=Learn.list('elf').filter(w=>!isOpen(w)), who='リーフィ';
+    if(!learn.length && !Teach.known('ぎゃく|きく|こえ') && ['ぎゃく','きく','こえ'].every(isOpen)){ Dialog.play({ main:[ { who, text:'マンドラゴラを ぬくときは、みみせんの 魔法を わすれちゃ だめよ。' },
+      { who, text:'「ぎゃく・きく・こえ」。……わすれないように、あなたの 本に かいておいてあげる。' }, { who:'', text:'（「ぎゃく・きく・こえ」を 魔法の レシピに かきこんだ！）', act:'recipe:ぎゃく|きく|こえ' } ] }); return; }
     if(learn.length){ Dialog.play({ main:[
       { who, text:'あら？ にんげんの 子が こんな ところまで……ふふっ、ようこそ「まよいの森」へ。わたしは リーフィ。森に すむ エルフよ。' },
       { who, text:'この 森では、霧の こい日に だけ、池の むこうがわに ふしぎな「ざっそう」が はえるの。' },
       { who, text:'でも ぜったいに そのまま ぬいちゃ だめ。あれは マンドラゴラ……ぬいた しゅんかんに、気を うしなうくらいの ひめいを あげるのよ。' },
       { who, text:'だから とくべつに 魔法文字を おしえてあげる。「ぎゃく・きく・こえ」で 声が きこえなくなる「みみせんの魔法」に なるわ。', act:'unlockMany:'+learn.join(',') },
       { who:'', text:`（魔法文字「${learn.join('」「')}」を おぼえた！）` },
+      { who:'', text:'（「ぎゃく・きく・こえ」を 魔法の レシピに かきこんだ！）', act:'recipe:ぎゃく|きく|こえ' },
       { who, text:'「おとす」は 木の 実を おとす 文字。……そういえば、森の どこかに だれかが 本を おとして いったみたい。さがしてみたら？' } ] }); return; }
     const t=Weather.today();
     Bubbles.show(n, { fog:'きょうは 霧が こいわね……池の むこう、ざっそうが はえてるかも。みみせんを わすれずにね', rain:'あめの 日は キノコたちが よろこぶの。森の においも すき', star:'こんやは ながれぼしが ながれそう……そらに ねがいごとを してみて', sunny:'森の こもれび、きもちいいでしょう？ 霧が こい日に また きてね' }[t], 3.6); },
@@ -7428,6 +7444,109 @@ const Giants = { mons:{},
 };
 // 2周目の ミッション：つなぐ（電線・なかなおり）／まわす（水車）、うばう（魔力）
 // 街の 釣り池の ケロべえ：うたう魔法を きくと 魚を くれる（1日1回）
+// レシピを おしえてくれる ひとたち（住民の てだすけは ヒントだけ）
+const Teach = {
+  known(k){ return (Game.flags.recipes||[]).includes(k); },
+  add(k){ const L=Game.flags.recipes=Game.flags.recipes||[]; if(!L.includes(k)){ L.push(k); Game.found.add(k); saveGame(); } },
+  list:[
+    { who:'モグー', key:'まほう|のぞく|たから', ok:()=>(Game.cycle||1)>=2,
+      lines:['おっ、「のぞく」を おぼえたのか！ じゃあ とっておきを おしえてやるよ。','「まほう・のぞく・たから」……はこの なかみを のぞいて、ミミックを 見やぶれるんだ。','これで もう ガブッと やられねえな！ ハハッ！'] },
+    { who:'星のおじさん先生', key:'ふしぎ|おす|とびら', ok:()=>(Game.cycle||1)>=2 && !Game.flags.stacksOpen,
+      lines:['……ほう、きみの 本に「ふしぎ」の 文字が ある。めずらしいねえ。','おくの 書庫の とびらはね、ふつうの 力では びくとも しないんだ。','「ふしぎ・おす・とびら」……むかしの 司書は そう となえて とびらを あけたと いうよ。'] },
+    { who:'星のおじさん先生', key:'ふしぎ|よむ|ほん', ok:()=>(Game.cycle||1)>=2 && !Game.flags.rune_archive,
+      lines:['書庫の いちばん おくには、だれにも よめない 古い 本が ある。','あれはね、目で よむ 本じゃない。「ふしぎ・よむ・ほん」で 本の こえを きくんだよ。'] },
+    { who:'ケロすけ', key:'ふしぎ|もやす|くさ', ok:()=>(Game.cycle||1)>=2 && !(Game.flags.forestPlug||{}).t1,
+      lines:['ケロ……森の おくの ねじれた 木、しってるケロ？','あの 木は ふつうの 火じゃ もえないケロ。「ふしぎ・もやす・くさ」……ふしぎな ほのおなら きっと もえるケロ！'] },
+  ],
+  talk(n){ const e=this.list.find(x=>x.who===n.name && !this.known(x.key) && x.ok() && x.key.split('|').every(isOpen)); if(!e) return false;
+    if(n.name==='ケロすけ' && Learn.next('frog')) return false; n.busy=3; n.fx&&(n.fx.hop=.4);
+    Dialog.play({ main:[ ...e.lines.map(t=>({ who:e.who, text:t })), { who:'', text:`（「${e.key.split('|').join('・')}」を 魔法の レシピに かきこんだ！）`, act:'recipe:'+e.key } ] }); return true; },
+};
+// ===== 4周目：魔法の きえた せかい =====
+const World4 = {
+  OBJ:{ gem:'ほうせき', tomato:'トマト', flower:'花', bunny:'うさぎの ぬいぐるみ', drop:'しずくの かざり', sunflower:'ひまわり', crystal:'すいしょう', strawberry:'いちご', pudding:'プリン',
+    onigiri:'おにぎり', teacup:'ティーカップ', acorn:'どんぐり', bean:'まめ', potion:'小びん', ice:'こおりの かけら', sugar:'かくざとう', hourglass:'すなどけい', candle:'ろうそく', mushroom:'きのこ',
+    book:'本', star:'星の かざり', peach:'もも', cloud:'わたの かたまり', flame:'マッチ', candy:'あめだま', kid:'人形', frog:'かえるの おきもの', mole:'もぐらの ぬいぐるみ', cat:'くろねこの ぬいぐるみ' },
+  GONE:['owl','principal','cosmic'], SHOPS:['zakka','dougu','hana','pan','cafe','witch','phantom'],
+  NEED:5,
+  seen(){ return Game.flags.w4seen=Game.flags.w4seen||[]; },
+  goal(){ if(Game.flags.w4truth) return '……'; return this.seen().length<this.NEED ? `しずかな 学校を 見てまわろう（${this.seen().length}/${this.NEED}）` : '寮の へやの かがみの まえに 立とう'; },
+  block(id){ if(this.SHOPS.includes(id)) return '（お店は しまっている。だれも いない……）';
+    if(id==='forest') return '（森への とびらは、魔法が ないと ひらかない……）'; if(id==='cave') return '（洞窟の 入り口は まっくらで、すすめない……）';
+    if(['beach','arenagate','arena','pirateship'].includes(id)) return '（電車は うごいていない……）'; if(['mirror','sealroom','maouroom','stacks'].includes(id)) return '（なにも おこらない……）'; return null; },
+  async begin(){ const f=$('fade'); f.innerHTML='<span>……</span>'; f.classList.add('slow'); void f.offsetWidth; f.classList.add('on'); await wait(3200);
+    Game.cycle=4; Game.day=1; Object.assign(Game.flags,{ world4:true, w4seen:[], w4truth:false, inTime:null }); Boss.abort&&Boss.abort(); Quick.battleEnd();
+    document.body.classList.add('nomagic'); await Areas.goTo('dorm','wake','……'); Story.lieInBed(); Clock.set(8); Story.updateGoal(); saveGame();
+    f.classList.remove('on'); await wait(2700); f.classList.remove('slow'); f.innerHTML='';
+    await Dialog.play({ main:[ { who:'', text:'（……ん……）' }, { who:'', text:'（……あれ？ また、この へや……？）', act:'getup' },
+      { who:'', text:'（また 時間が もどった……？ 校長先生を たおしたのに……）' },
+      { who:'', text:'（……なんだか、やけに しずかだ。いつもの ドンドンも、だれの こえも きこえない）' } ] });
+    Story.updateGoal(); },
+  // エリアに はいるたび：住民を「もの」に、ふわふわ うかぶ ものを けす
+  onEnter(id){ document.body.classList.add('nomagic'); const a=Areas.built[id]; if(!a) return;
+    if(id!=='dorm' && !this.seen().includes(id)){ this.seen().push(id); saveGame(); if(this.seen().length===this.NEED) FX.later(1.5,()=>toast('（……もう いちど、じぶんの へやに もどってみよう）',3200)); }
+    Story.updateGoal(); if(a.w4done) return; a.w4done=true;
+    (a.world && a.world.floaters || []).forEach(o=>{ if(o.g) o.g.visible=false; }); if(a.world) a.world.floaters=[];
+    for(const n of (a.npcs||[])){ const d=n.def||{}; n.w4=true; n.busy=99; if(n.label) n.label.visible=false;
+      if(this.GONE.includes(d.custom) || d.shop){ n.group.visible=false; n.group.position.y=-50; continue; }
+      const kind=d.custom||d.head||'kid', p=n.group.position;
+      if(d.custom || kind==='kid'){ n.group.scale.setScalar(.42); n.group.rotation.set(-Math.PI/2,0,R(0,6)); n.group.position.y=.12; }   // たおれた 人形
+      else { const hd=n.head; if(hd && a.root.attach){ a.root.attach(hd); hd.position.set(p.x+R(-.2,.2),.25,p.z+R(-.2,.2)); hd.rotation.set(R(-.6,.6),R(0,6),R(1,1.6)); hd.scale.setScalar(.75); n.group.visible=false; n.group.position.y=-50; n.obj=hd; } }
+      n.objName=this.OBJ[kind]||'なにか';
+      (n.obj||n.group).traverse(o=>{ if(o.material && o.material.userData && o.material.userData.face) o.visible=false; }); }   // 目・はな・くちは きえて ただの「もの」に
+    if(id==='lobby' && heroStatue.fig) heroStatue.fig.visible=false; },
+  inspect(n){ Dialog.play({ main:[ { who:'', text:`（${n.objName}が ころがっている……）` },
+    { who:'', text: pick([`（${n.name}……？ いや、ただの ${n.objName}だ）`,`（さっきまで、ここで ${n.name}が わらっていた 気が するのに……）`,`（${n.objName}は なにも こたえない）`]) } ] }); },
+  // 寮の かがみ
+  mirror(){ if(Game.flags.w4truth) return;
+    if(this.seen().length<this.NEED) return Dialog.play({ main:[ { who:'', text:'（かがみには、うすぐらい へやが うつっている……）' }, { who:'', text:'（まだ……見ていない ところが ある 気がする）' } ] });
+    this.truth(); },
+  plushCanvas(){ const c=document.createElement('canvas'); c.width=c.height=480; const g=c.getContext('2d'), S='#5a3a28', SK='#f2d2b0', P=Math.PI;
+    g.fillStyle='#efe4cc'; g.fillRect(0,0,480,480); const gr=g.createRadialGradient(240,230,40,240,240,300); gr.addColorStop(0,'rgba(255,250,235,.6)'); gr.addColorStop(1,'rgba(110,90,70,.4)'); g.fillStyle=gr; g.fillRect(0,0,480,480);
+    const stitch=(path,col='#5a3a28',w=3,dash=[8,6])=>{ g.save(); g.setLineDash(dash); g.lineCap='round'; g.lineWidth=w; g.strokeStyle=col; g.beginPath(); path(); g.stroke(); g.restore(); };
+    const blob=(fn,fill)=>{ g.beginPath(); fn(); g.fillStyle=fill; g.fill(); g.lineWidth=4; g.strokeStyle=S; g.stroke(); };
+    // あし（しましま くつした）・うで
+    for(const x of [205,275]){ blob(()=>g.roundRect(x-20,380,40,80,14),'#fff6ea'); for(let y=388;y<455;y+=14){ g.fillStyle='#c84a4a'; g.fillRect(x-18,y,36,7); } blob(()=>g.ellipse(x,462,26,13,0,0,7),'#5a3a28'); }
+    // ワンピース（つぎはぎ）
+    blob(()=>{ g.moveTo(180,262); g.lineTo(300,262); g.lineTo(345,400); g.quadraticCurveTo(240,418,135,400); g.closePath(); },'#6a9ac8');
+    g.save(); g.beginPath(); g.moveTo(180,262); g.lineTo(300,262); g.lineTo(345,400); g.quadraticCurveTo(240,418,135,400); g.closePath(); g.clip();
+    g.fillStyle='#e8b04a'; g.fillRect(262,320,52,46); for(let i=0;i<5;i++) for(let j=0;j<4;j++){ g.fillStyle='rgba(255,255,255,.35)'; g.beginPath(); g.arc(272+i*10,328+j*11,2.2,0,7); g.fill(); }
+    stitch(()=>g.rect(262,320,52,46),'#5a3a28',2,[5,4]); g.fillStyle='#e88aa8'; g.fillRect(160,350,40,34); stitch(()=>g.rect(160,350,40,34),'#5a3a28',2,[5,4]); g.restore();
+    stitch(()=>{ g.moveTo(142,392); g.quadraticCurveTo(240,408,338,392); },'#fff6ea',3,[7,6]);
+    g.font='bold 20px sans-serif'; g.textAlign='center'; g.fillStyle='rgba(255,250,235,.85)'; g.fillText(Game.name||'',240,300);
+    for(const sx of [-1,1]){ blob(()=>{ g.save(); g.translate(240+sx*104,286); g.rotate(-sx*.45); g.roundRect(-19,-10,38,105,18); g.restore(); },SK); stitch(()=>{ g.moveTo(240+sx*100,292); g.lineTo(240+sx*140,370); },'#b08868',2,[5,5]); }
+
+    // かお（ぬのの まるい かお・ぬいめ）
+    blob(()=>g.ellipse(240,178,98,104,0,0,7),SK); stitch(()=>{ g.ellipse(240,178,90,96,0,P*.15,P*.85); },'#c8a080',2,[5,6]);
+    // 毛糸の かみ（ふとい 毛糸）
+    const yarn=(pts,col)=>{ g.lineCap='round'; g.lineJoin='round'; g.lineWidth=15; g.strokeStyle='#5a2e14'; g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.stroke(); g.lineWidth=11; g.strokeStyle=col; g.stroke(); g.lineWidth=3; g.strokeStyle='rgba(255,220,170,.45)'; g.stroke(); };
+    for(let i=0;i<13;i++){ const a=P*(1.05+i*.072), x0=240+Math.cos(a)*92, y0=178+Math.sin(a)*98; yarn([[x0,y0],[x0+Math.cos(a)*22,y0+Math.sin(a)*14],[x0+Math.cos(a)*30+(i%2?6:-6),y0+Math.sin(a)*6+18]], i%3?'#a8582a':'#c8703a'); }
+    for(const sx of [-1,1]) for(let k=0;k<4;k++) yarn([[240+sx*(78+k*4),150+k*10],[240+sx*(104+k*6),210+k*14],[240+sx*(96+k*8),268+k*10],[240+sx*(108+k*6),300+k*6]], k%2?'#a8582a':'#c8703a');   // おさげ
+    for(let i=0;i<7;i++){ const x=176+i*21; yarn([[x,92],[x+6,112],[x-2,128]], i%2?'#a8582a':'#c8703a'); }   // まえがみ
+    for(const sx of [-1,1]){ blob(()=>g.ellipse(240+sx*110,305,14,10,0,0,7),'#c84a4a'); }   // かみの りぼん
+    // ボタンの 目
+    for(const x of [204,276]){ g.beginPath(); g.arc(x,180,19,0,7); g.fillStyle='#2a1a14'; g.fill(); g.lineWidth=3; g.strokeStyle='#6a4a3a'; g.stroke(); g.beginPath(); g.arc(x,180,13,0,7); g.strokeStyle='rgba(255,255,255,.15)'; g.stroke();
+      for(const [dx,dy] of [[-5,-5],[5,5],[5,-5],[-5,5]]){ g.beginPath(); g.arc(x+dx,180+dy,2.4,0,7); g.fillStyle='#8a6a58'; g.fill(); }
+      g.strokeStyle='#e8d8b0'; g.lineWidth=2; g.beginPath(); g.moveTo(x-5,175); g.lineTo(x+5,185); g.moveTo(x+5,175); g.lineTo(x-5,185); g.stroke(); g.fillStyle='rgba(255,255,255,.5)'; g.beginPath(); g.arc(x-8,172,3,0,7); g.fill(); }
+    // ししゅうの くち・ほっぺ
+    stitch(()=>{ g.moveTo(214,228); g.quadraticCurveTo(240,248,266,228); },'#c84a5a',4,[7,4]);
+    for(const x of [214,266]){ g.strokeStyle='#c84a5a'; g.lineWidth=3; g.beginPath(); g.moveTo(x-4,224); g.lineTo(x+4,232); g.stroke(); }
+    for(const x of [176,304]) for(let k=0;k<8;k++){ const a=k/8*P*2; g.strokeStyle='rgba(232,120,140,.8)'; g.lineWidth=2.5; g.beginPath(); g.moveTo(x+Math.cos(a)*5,212+Math.sin(a)*4); g.lineTo(x+Math.cos(a)*13,212+Math.sin(a)*9); g.stroke(); }
+    g.strokeStyle='#b07858'; g.lineWidth=3; g.beginPath(); g.moveTo(236,204); g.lineTo(244,204); g.stroke();   // はな（ひとはり）
+    return c; },
+  async truth(){ Game.flags.w4truth=true; saveGame();
+    await Dialog.play({ main:[ { who:'', text:'（かがみの まえに 立った……）' }, { who:'', text:'（うすぐらい かがみの なかに、なにかが うつっている――）' } ] });
+    const v=document.createElement('div'); v.id='plushView'; v.append(this.plushCanvas()); document.body.append(v); await wait(60); v.classList.add('on'); await wait(1800);
+    await Dialog.play({ main:[ { who:'', text:'（……ボタンの 目。ふとい 毛糸の かみ。くちもとには、ちくちくと ししゅうの あと。むねには「{name}」の ししゅう）' },
+      { who:'', text:'（これが……わたし？）' }, { who:'', text:'（そうだ。わたしは――手づくりの ぬいぐるみ だったんだ）' },
+      { who:'', text:'（トマも ルビーも、オウル先生も、校長先生も……この へやの どこかに ある「もの」たちが、魔法で うごいていた）' },
+      { who:'', text:'（だれかが ずっと だいじに してくれた へや。だれかが 夢みた、魔法の 学校……）' },
+      { who:'', text:'（……おわりじゃない。この へやの ものたちは、また いつか うごきだす。だれかが「魔法」を しんじて くれる かぎり）' },
+      { who:'', text:'〜 おしまい 〜　さいごまで あそんでくれて、ほんとうに ありがとう！' } ] });
+    Meta.set({ clears:(Meta.get().clears||0)+1 });
+    const f=$('fade'); f.innerHTML='<span>……また いつか……</span>'; f.classList.add('slow'); void f.offsetWidth; f.classList.add('on'); await wait(3600);
+    noSave=true; try{ localStorage.removeItem(SAVE_KEY); }catch(e){} running=false; location.reload(); },
+};
 const Kerobe = {
   sing(){ if(Areas.current!=='outside') return; const n=npcs.find(x=>x.name==='ケロべえ'); if(!n || n.group.position.distanceTo(player.pos)>10) return;
     FX.later(1.2,()=>{ Bubbles.show(n,'ケロケロ〜♪ いい うたケロ！',2.4); n.fx.hop=.8;
@@ -7530,8 +7649,9 @@ const Story = {
   nextClassWord(){ const c=Game.cycle||1, f=w=>GLYPH_SLOT[w] && !isOpen(w);
     if(c>=3){ const w=MAGIC.thirdClass.find(f); if(w) return w; } return (c>1 ? MAGIC.specialClass : MAGIC.classOrder).find(f); },   // 2周目からは 特別じゅぎょう／3周目は 伝説の じゅぎょう   // 2周目からは 特別じゅぎょう
   cycleInfo(){ return MAGIC.cycles[Math.min((Game.cycle||1),MAGIC.cycles.length)-1]; },
-  maouReady(){ const cy=this.cycleInfo(); return !!Game.flags.ceremony && MAGIC.maou.need.every(isOpen) && Game.unlocked.size>=cy.need && !Game.flags.ended; },
+  maouReady(){ const cy=this.cycleInfo(); if(Game.flags.world4) return false; return !!Game.flags.ceremony && MAGIC.maou.need.every(isOpen) && Game.unlocked.size>=cy.need && !Game.flags.ended; },
   goal(){ const f=Game.flags;
+    if(f.world4) return World4.goal();
     if(!f.opened || !f.schedule) return 'めを さまそう';
     if(!f.ceremony) return 'いそいで 寮を でて 入学式へ！';
     if(!f.firstClass) return '最初の じゅぎょうを うけよう（教室）';
@@ -7543,6 +7663,7 @@ const Story = {
   },
   updateGoal(){ const t='目標：'+this.goal(); if(t!==this.lastGoal){ this.lastGoal=t; $('goal').textContent=t; } $('counter').textContent=TimeTrip.future()?'？？日目':`${Game.day}日目`; },   // 周回は プレイヤーに ひみつ
   onEnter(id, spawn){
+    if(Game.flags.world4){ World4.onEnter(id); return; }
     Giants.onEnter(id);
     if(id==='classroom' && !Game.flags.ceremony){ FX.later(.6,()=>toast('入学式の 会場だ。光っている じぶんの せきに すわろう',3200)); return; }
     if(id==='classroom' && this.classReady()) FX.later(.9,()=>toast('じぶんの せきに つくと じゅぎょうが はじまる',2600));
@@ -7567,7 +7688,7 @@ const Story = {
     this.lesson(false);
   },
   // じゅぎょうが はじめられる？（せきに つくと はじまる）
-  classReady(){ const f=Game.flags; if(f.inTime) return false; if(!f.ceremony) return true; if(!f.firstClass) return true;
+  classReady(){ const f=Game.flags; if(f.inTime || f.world4) return false; if(!f.ceremony) return true; if(!f.firstClass) return true;
     return Game.lastClassDay<Game.day && !this.holiday() && this.classOpen(); },
   async lesson(auto){
     if(!auto && Game.flags.practice==='done' && !Inv.has('ticket_arena') && !Dialog.active) return Dialog.play(STORY.arenaTicket);
@@ -7637,10 +7758,7 @@ const Story = {
   async victory(){
     const c=Game.cycle||1, cy=this.cycleInfo();
     if(!cy.final && STORY['maou'+c]){ await Dialog.play(STORY['maou'+c]); return this.nextCycle(); }
-    await Dialog.play({ main:STORY.ending.rewind });
-    const f=$('fade'); f.innerHTML='<span>……時間が まきもどる……</span>'; f.classList.add('slow'); void f.offsetWidth; f.classList.add('on'); await wait(3600);
-    Meta.set({ clears:(Meta.get().clears||0)+1 });
-    noSave=true; try{ localStorage.removeItem(SAVE_KEY); }catch(e){} running=false; location.reload(); },
+    await Dialog.play({ main:STORY.ending.rewind }); return World4.begin(); },
   // 魔王に いどめるように なったら：瘴気の しらせ
   checkMaou(){ if(!running || Dialog.active || !this.maouReady()) return; const k='maouNotice'+(Game.cycle||1); if(Game.flags[k]) return; Game.flags[k]=true; saveGame(); this.updateGoal(); Dialog.play(STORY.maouNotice); },
   // 魔王を たおすと 時間が まきもどり、つぎの 周へ（おぼえた 文字・魔法・アイテムは のこる）
@@ -9323,6 +9441,7 @@ function buildDorm(a){
   addCircle(1.85,2.0,.28);
   const lp=new THREE.Group(); lp.position.set(D.x0+.02,1.75,-.1); lp.scale.setScalar(.65); ROOT.add(lp); lantern(0,0,0,Math.PI/2); lp.add(ROOT.children[ROOT.children.length-1]);
   for(let i=0;i<3;i++){ const sp=glowSprite('#ffe8a0', R(.18,.28)); const base=new V3(R(-1.5,1.5),R(1.2,2.3),R(-2,1.8)); sp.position.copy(base); ROOT.add(sp); world.wisps.push({ s:sp, base, ph:R(0,10) }); }
+  triggers.push({ labelFn:()=>Game.flags.world4&&!Game.flags.w4truth?'かがみの まえに 立つ':null, x:DORM.mirror.x-.7, z:DORM.mirror.z, r:1.0, action:()=>World4.mirror() });   // 4周目の しんじつ
 }
 
 /* =========================================================
@@ -9436,7 +9555,7 @@ async function boot(){
     Game.mana = typeof sv.mana==='number' ? sv.mana : 1e9;
     Game.frogDay = sv.frogDay ?? null; Game.cycle = sv.cycle || 1;
     Object.assign(Game,{ love:sv.love||{}, partner:sv.partner||null, talked:sv.talked||{}, missionDone:sv.missionDone||{} });
-    (sv.unlocked||[]).forEach(w=>{ if(GLYPH_SLOT[w]) Game.unlocked.add(w); }); (sv.found||[]).forEach(k=>Game.found.add(k)); if(Game.unlocked.has('大魔法')) Daimahou.apply(true);
+    (sv.unlocked||[]).forEach(w=>{ if(GLYPH_SLOT[w]) Game.unlocked.add(w); }); (sv.found||[]).forEach(k=>Game.found.add(k)); if(Game.unlocked.has('大魔法')) Daimahou.apply(true); if(Game.flags.world4){ document.body.classList.add('nomagic'); setTimeout(()=>World4.onEnter(Areas.current),800); }
     for(const k of [1,2,3,4]){ const w=sv.slots&&sv.slots[k]; if(w && GLYPH_SLOT[w]===Math.min(3,k) && isOpen(w)) slotState[k]=w; }
     if(Array.isArray(sv.quick)) sv.quick.slice(0,QUICK_N).forEach((w,i)=>{ if(Array.isArray(w) && (w.length===3||w.length===4) && w.every((x,k)=>GLYPH_SLOT[x]===Math.min(3,k+1))) Quick.list[i]=w; });
     spellCount=sv.spells|0; if(typeof sv.hour==='number') Clock.hour=((sv.hour%24)+24)%24;
