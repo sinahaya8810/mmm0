@@ -24,6 +24,16 @@ button{font-family:inherit;border:none;cursor:pointer;color:inherit;padding:0}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #ui{position:fixed;inset:0;pointer-events:none}
 body.nomagic #mini,body.nomagic #quick,body.nomagic #castBtn,body.nomagic #mana,body.nomagic #broomBtn,body.nomagic #buffs{display:none!important}
+#credits{position:fixed;inset:0;z-index:20;background:#000;overflow:hidden;color:#f4ecd8;font-weight:800;text-align:center;opacity:0;transition:opacity 3s}
+#credits.on{opacity:1}
+#credits .roll{position:absolute;left:0;right:0;top:100%;will-change:transform}
+#credits .roll p{margin:0 0 14px;font-size:15px;letter-spacing:.06em}
+#credits .roll p small{display:block;font-size:11px;opacity:.6;font-weight:600}
+#credits .roll h2{font-size:22px;margin:40px 0 26px;color:#ffd87a}
+#credits .roll .msg{font-size:16px;line-height:2.1;margin:80px 24px 0;color:#fff6e0}
+#credits .end{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;letter-spacing:.4em;color:#fff6e0;opacity:0;transition:opacity 2.5s}
+#credits .end.on{opacity:1}
+#credits .ff{position:absolute;right:12px;bottom:12px;font-size:11px;color:#8a8070;background:none;border:1px solid #4a4438;border-radius:8px;padding:4px 10px}
 #plushView{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(10,8,20,.55);pointer-events:none;opacity:0;transition:opacity 1.6s}
 #plushView.on{opacity:1}
 #plushView canvas{width:min(70vw,380px);height:auto;border-radius:24px;border:6px solid #c8a46a;box-shadow:0 0 40px rgba(255,240,200,.5);background:#efe4cc}
@@ -1657,6 +1667,7 @@ window.ITEMS = {
   feather_hoshi: { name:'ホシカケスの羽',   icon:'🪶', kind:'素材', price:24, art:{ k:'feather', c:'#ffd23f', c2:'#fff6c0', star:1 }, desc:'星もようが うかぶ めずらしい 羽。' },
   feather_niji:  { name:'ニジクジャクの羽', icon:'🪶', kind:'素材', price:30, art:{ k:'feather', c:'#c86aff', c2:'#7ad8ff', rainbow:1 }, desc:'見る 角度で 色が かわる、まぼろしの クジャクの 羽。' },
   mimic_fang: { name:'ミミックの きば', icon:'🦷', kind:'素材', price:50, art:{ k:'fang', c:'#fff6e8' }, desc:'ミミックを たおすと まれに 手に入る、するどい きば。' },
+  elixir:     { name:'まんたんエリクサー', icon:'🧪', kind:'道具', price:80, buy:300, mana:999, food:true, art:{ k:'gem', c:'#8a6aff', shape:'round', glow:1 }, desc:'ひとくちで 魔力が ぜんぶ もどる ふしぎな 飲みもの。道具屋カンカンの とっておき。' },
   mana_ring:  { name:'魔力の指輪', icon:'💍', kind:'たいせつ', price:0, art:{ k:'gem', c:'#7ad8ff', shape:'round' }, desc:'はめていると さいだい 魔力が +5 される ふしぎな 指輪。' },
   ticket_arena:{ name:'アリーナゆきの 切符', icon:'🎫', kind:'たいせつ', price:0, art:{ k:'ticket', c:'#e8604a' }, desc:'実戦練習を おえた しるしに オウル先生から もらった。駅から アリーナゆきの 電車に のれる。' },
   ticket_sea:  { name:'海ゆきの 切符',       icon:'🎫', kind:'たいせつ', price:0, art:{ k:'ticket', c:'#3a9ae8' }, desc:'ケロすけから もらった。駅から 海ゆきの 電車に のれる。' },
@@ -2216,7 +2227,7 @@ const Inv = {
     if(this.sel){ const it=ITEMS[this.sel]; info.innerHTML=`<span class="nm">${itemIcon(this.sel,true)} ${it.name}</span><span class="kd">${it.kind}</span> ×${this.count(this.sel)}<div>${it.desc||''}</div>`
       + (it.price && it.kind!=='たいせつ' ? `<div class="pr"><span class="coin">G</span>街の お店で ${it.price} コインくらいで 売れる</div>` : `<div class="pr">売れない たいせつな もの</div>`)
       + (it.read ? `<div class="bagAct"><button data-a="read">よむ</button></div>` : '')
-      + (it.food ? `<div class="bagAct"><button data-a="eat">たべる（魔力 +${it.mana}）</button><button data-a="give">ちかくの ともだちに わたす</button></div>` : it.gift==='flower' ? `<div class="bagAct"><button data-a="give">ちかくの ともだちに わたす（1日 1本）</button></div>` : it.map ? `<div class="bagAct"><button data-a="map">地図を ひらく</button></div>` : '');
+      + (it.food ? `<div class="bagAct"><button data-a="eat">たべる（魔力 ${it.mana>=999?'ぜんかい':'+'+it.mana}）</button><button data-a="give">ちかくの ともだちに わたす</button></div>` : it.gift==='flower' ? `<div class="bagAct"><button data-a="give">ちかくの ともだちに わたす（1日 1本）</button></div>` : it.map ? `<div class="bagAct"><button data-a="map">地図を ひらく</button></div>` : '');
       const id=this.sel; info.querySelectorAll('.bagAct button').forEach(b=>b.onclick=()=>{ const a=b.dataset.a; if(a==='eat') Food.eat(id); else if(a==='give') Food.give(id); else if(a==='read'){ Inv.close(); SecretBook.read(); } else MapView.open(ITEMS[id].map); }); }
     else info.innerHTML='<span style="opacity:.7">アイテムを タップすると せつめいが 見られるよ</span>';
   },
@@ -2290,7 +2301,7 @@ const MapView = {
 // パン（たべる：魔力 回復／わたす：ちかくの ともだちに 1人 1日 1こ）
 const Food = {
   eat(id){ const it=ITEMS[id]; if(!it || !Inv.remove(id)) return; const mx=manaMax(), before=Game.mana; Game.mana=Math.min(mx,Game.mana+(it.mana||0)); renderMana();
-    toast(Game.mana>before?`${it.name}を たべた！ もぐもぐ……（魔力 +${it.mana}）`:`${it.name}を たべた！ おいしい〜（魔力は もう まんたん）`,2400); saveGame(); },
+    toast(Game.mana>before?`${it.name}を ${it.mana>=999?'のんだ！ 魔力が まんたんに なった！':`たべた！ もぐもぐ……（魔力 +${it.mana}）`}`:`${it.name}を たべた！ おいしい〜（魔力は もう まんたん）`,2400); saveGame(); },
   isFriend(n){ const d=n.def||{}; return n instanceof NPC && (Keepers.is(n) || (!d.custom && !d.shop && !d.static)); },
   giftLog(){ const f=Game.flags; if(!f.gift || f.gift.day!==Game.day) f.gift={ day:Game.day, who:[] }; return f.gift; },
   near(){ let best=null, bd=3.2; for(const n of npcs){ if(!this.isFriend(n) || !n.group.visible) continue; const p=n.group.position, d=Math.hypot(p.x-player.pos.x,p.z-player.pos.z); if(d<bd){ bd=d; best=n; } } return best; },
@@ -2841,6 +2852,8 @@ function resolve(p, r, extra){
         for(let j=cj-1;j<=cj+1;j++) for(let i=ci-1;i<=ci+1;i++){ if(!c.solid(i,j)) continue;
           const x0=(i-c.ox)*T, z0=(j-c.oz)*T, qx=clamp(p.x,x0,x0+T), qz=clamp(p.z,z0,z0+T); let dx=p.x-qx, dz=p.z-qz; const d2=dx*dx+dz*dz;
           if(d2<r*r){ if(d2>1e-8){ const d=Math.sqrt(d2); p.x+=dx/d*(r-d); p.z+=dz/d*(r-d); } else { p.x=x0+T/2+(p.x>x0+T/2?1:-1)*(T/2+r); } } }
+      } else if(c.t==='in'){   // へやの 内がわに とじこめる（かべに めりこまない）
+        p.x=clamp(p.x,c.x0+r,c.x1-r); p.z=clamp(p.z,c.z0+r,c.z1-r);
       } else if(c.t==='ring'){   // 円の かべ（内がわに とじこめる）
         const dx=p.x-c.x, dz=p.z-c.z, d=Math.hypot(dx,dz), m=c.r-r;
         if(d>m && d>1e-6){ p.x=c.x+dx/d*m; p.z=c.z+dz/d*m; }
@@ -2911,6 +2924,7 @@ const Areas = {
   async goTo(id, spawn, msg, force){
     if(!force && !Game.flags.ceremony && this.current==='classroom' && id!=='classroom'){ toast('もうすぐ 入学式が はじまるよ！ 光っている じぶんの せきに すわろう',2600); return; }
     if(!force && Game.flags.world4){ const m=World4.block(id); if(m){ toast(m,2800); return; } }
+    if(typeof Cafe!=='undefined' && Cafe.clearDishes) Cafe.clearDishes();
     if(!force && Game.flags.inTime==='past' && id!=='maouroom'){ toast('（この 時の 魔王城からは、でられない……）',2200); return; }
     if(this.busy) return; const r=this.registry[id]; if(!r) return; this.busy=true;
     showLoading(msg||`${r.name}へ いどう中…`); await wait(700);
@@ -3204,16 +3218,19 @@ function cauldron(x,z){
 }
 function trophyCase(x,z,rotY){
   const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rotY; ROOT.add(g);
-  const wd=toon('#6a3e20',{ map:TEX.wood });
-  mesh(new THREE.BoxGeometry(2.2,2.6,.6), wd, 0,1.3,-.05, g);
-  mesh(new THREE.BoxGeometry(2.0,2.3,.5), toon('#3a2214'), 0,1.35,0, g);
-  for(const y of [.6,1.3,2.0]) mesh(new THREE.BoxGeometry(2.0,.05,.5), wd, 0,y,0, g);
+  const wd=realM('wood','#6a3e20');   // なかが 見える 中空の ガラス棚（板が かさならないように）
+  mesh(new THREE.BoxGeometry(2.2,2.5,.05), wd, 0,1.35,-.275, g);   // せいた
+  const vel=new THREE.Mesh(new THREE.PlaneGeometry(2.04,2.2), toon('#4a1a2a')); vel.position.set(0,1.35,-.245); g.add(vel);   // おくの ビロード
+  for(const sx of [-1,1]) mesh(new THREE.BoxGeometry(.08,2.5,.6), wd, sx*1.06,1.35,0, g);   // がわいた
+  mesh(new THREE.BoxGeometry(2.2,.2,.6), wd, 0,.1,0, g);   // 台
+  for(const y of [.6,1.3,2.0]) mesh(new THREE.BoxGeometry(2.04,.04,.48), wd, 0,y,-.03, g);   // たな
+  for(const sx of [-1,1]) mesh(new THREE.BoxGeometry(.05,2.3,.04), wd, sx*.99,1.35,.28, g);   // まえの わく
   const gold=toon('#e0b04a'), silver=toon('#c8ccd4');
   [[-.6,.62,gold],[0,.62,silver],[.6,.62,gold],[-.5,1.32,silver],[.4,1.32,gold],[0,2.02,gold]].forEach(([cx,y,mt])=>{
     mesh(new THREE.CylinderGeometry(.09,.12,.06,10), mt, cx,y+.04,0, g); mesh(new THREE.CylinderGeometry(.025,.025,.14,6), mt, cx,y+.14,0, g);
     const cup=mesh(new THREE.CylinderGeometry(.13,.06,.18,12), mt, cx,y+.29,0, g); outline(cup,1.08); });
   const orb=mesh(new THREE.SphereGeometry(.12,12,10), new THREE.MeshBasicMaterial({ color:'#b8a0ff' }), -.1,2.15,0, g); const og=glowSprite('#b48cff',.6,.6); og.position.set(-.1,2.15,0); g.add(og);
-  const glass=plane(2.0,2.3,new THREE.MeshBasicMaterial({ color:'#d8f0ff', transparent:true, opacity:.12, depthWrite:false })); glass.position.set(0,1.35,.26); g.add(glass);
+  const glass=plane(1.94,2.28,new THREE.MeshBasicMaterial({ color:'#d8f0ff', transparent:true, opacity:.1, depthWrite:false })); glass.position.set(0,1.35,.3); g.add(glass);
   mesh(new THREE.BoxGeometry(2.3,.14,.66), wd, 0,2.67,-.05, g);
 }
 function bench(x,z,rotY,len=2){
@@ -3418,6 +3435,7 @@ function buildLobby(a){
   mesh(new THREE.BoxGeometry(.06,.45,.02), toon('#2e2620'), 0,.2,0, hH); mesh(new THREE.BoxGeometry(.04,.68,.02), toon('#2e2620'), 0,.3,0, hM); world.clockHands={ h:hH, m:hM };
   // 当たり判定（かべ）
   addBox(-13,13,-15,-14); addBox(-13,-12,-20,9); addBox(12,13,-20,9); addBox(-13,13,8,9);
+  colliders.push({ t:'in', x0:-11.9, x1:11.9, z0:-13.9, z1:7.9 });   // かべの おくに めりこまない
   // 大階段
   grandStair();
   // 腰板・柱・天井の モールディング
@@ -3519,6 +3537,7 @@ function stoneRoom(o){ // o: {x0,x1,z0,z1,h, mat, floorMat, ceilMat}
   const f=plane(w,d,o.floorMat,3.2); f.rotation.x=-Math.PI/2; f.position.set(cx,0,cz); ROOT.add(f);
   if(o.ceilMat){ const c=plane(w,d,o.ceilMat,4); c.rotation.x=Math.PI/2; c.position.set(cx,o.h,cz); ROOT.add(c); }
   addBox(o.x0-1,o.x0,o.z0-1,o.z1+1); addBox(o.x1,o.x1+1,o.z0-1,o.z1+1); addBox(o.x0-1,o.x1+1,o.z0-1,o.z0); addBox(o.x0-1,o.x1+1,o.z1,o.z1+1);
+  colliders.push({ t:'in', x0:o.x0+.1, x1:o.x1-.1, z0:o.z0+.1, z1:o.z1-.1 });   // かべの おくに めりこまない
 }
 
 /* =========================================================
@@ -4199,6 +4218,7 @@ class NPC extends Entity {
   }
   talk(){
     if(this.w4){ World4.inspect(this); return; }
+    if(Rally.talk(this)) return;
     if(TimeTrip.talk(this)) return; if(Jobs.talk(this)) return; if(Teach.talk(this)) return;
     if(this.def.custom==='owl'){ if(!seated && Story.classReady()){ Bubbles.show(this, Game.flags.ceremony?'じゅぎょうを はじめますよ。じぶんの せきに ついてくださいね':'まもなく 入学式です。じぶんの せきに すわってくださいね',3.4); return; } Story.lesson(false); return; }
     if(this.def.shop){ ShopMenu.open(this.def.shop,this); return; }
@@ -4705,7 +4725,7 @@ function castSpell(){ if(Game.flags.world4){ toast('……なにも おこらな
 }
 function pickTarget(fwd){
   let best=null, bs=1e9; const cp=camera.position;
-  if(Boss.started && Areas.current===Boss.area){ const v=Boss.ent.center().sub(cp), d=v.length(); if(d<22 && Math.acos(clamp(v.dot(fwd)/d,-1,1))<1.0) return Boss.ent; }   // 魔王は 大きいので ねらいやすく
+  if(Boss.started && Areas.current===Boss.area){ let bb=null, ba=1.0; for(const E of [Boss.ent, ...Boss.decoys.map(x=>x.ent)]){ const v=E.center().sub(cp), d=v.length(); const an=Math.acos(clamp(v.dot(fwd)/d,-1,1)); if(d<22 && an<ba){ ba=an; bb=E; } } if(bb) return bb; }   // 魔王は 大きいので ねらいやすく
   for(const e of entities){ const v=e.center().sub(cp), d=v.length(); if(d>15) continue; const ang=Math.acos(clamp(v.dot(fwd)/d,-1,1)); if(ang>.5) continue; const s=ang+d*.02; if(s<bs){ bs=s; best=e; } }
   return best;
 }
@@ -4734,7 +4754,7 @@ const Love = {
     if(Game.partner===t.name){ Bubbles.show(t,M?'もう つきあってるだろ？ へへっ':'もう つきあってるでしょ？ ふふっ',3); return; }
     if(Game.partner){ Bubbles.show(t,M?`え……でも ${Game.partner}が いるだろ？`:`え……でも ${Game.partner}が いるでしょ？`,3); addLove(t.name,-5); return; }
     const lv=loveLv(t.name);
-    if(lv>=5){ Game.partner=t.name; Game.flags.partnerDay=Game.day; Game.love[t.name]=100; Dialog.play(M&&STORY.confessYesM?STORY.confessYesM:STORY.confessYes); }
+    if(lv>=5){ Game.partner=t.name; Game.flags.partnerG=t.def.g||'f'; Game.flags.partnerDay=Game.day; Game.love[t.name]=100; Dialog.play(M&&STORY.confessYesM?STORY.confessYesM:STORY.confessYes); }
     else { Bubbles.show(t, lv>=3 ? (M?'えっ……!? わ、わりぃ。まだ ともだちで いてーんだ':'えっ……!? ご、ごめん、まだ ともだちで いたいな') : (M?'えっ……ごめんな':'えっ……ごめんね'), 3.2); addLove(t.name,-3); } },
   // 恋人に いたずらばかり していると……（1日 たつと 2 へる。6で うんざり）
   prankPartner(n){ if(!n || Game.partner!==n.name) return; const f=Game.flags.pp=Game.flags.pp||{ n:0, day:Game.day }; f.n=Math.max(0,f.n-2*(Game.day-f.day)); f.day=Game.day; f.n++;
@@ -4746,6 +4766,11 @@ const Love = {
     if(t.def.custom){ Bubbles.show(t,'ほっほ……なんの ことかな？',3); return; }
     if(Game.partner!==t.name){ Bubbles.show(t,'……？ なんの こと？',2.6); return; }
     Story.target=t.name;
+    if(Game.unlocked.has('やくそく')){ const V=breakVoice(t.name,t.def.g), who=t.name, L=a=>a.map(x=>({ who, text:x.split('{name}').join(Game.name||'きみ') }));
+      if(Game.flags.breakTry!==t.name){ Game.flags.breakTry=t.name; saveGame(); FX.emote(t,'なく'); Dialog.play({ main:[...L(V.no), { who:'', text:`（${t.name}は なみだめで こちらを にらんでいる……。もう一度 つたえれば……）` }] }); return; }
+      delete Game.flags.breakTry;
+      Dialog.play({ main:[...L(V.ok), { who:'', text:`（${t.name}と わかれた……）` }] }).then(()=>veil(()=>{ if(DateWalk.on) DateWalk.end('quiet'); Game.partner=null; delete Game.flags.partnerDay; Game.unlocked.delete('やくそく'); Game.love[t.name]=MAGIC.love.start; Love.dirty=true; t.sadT=8; Bubbles.clear(); saveGame(); }));
+      return; }
     Dialog.play(t.def.g==='m'&&STORY.breakupM?STORY.breakupM:STORY.breakup).then(()=>veil(()=>{ if(DateWalk.on) DateWalk.end('quiet'); Game.partner=null; delete Game.flags.partnerDay; Game.unlocked.delete('やくそく'); Game.love[t.name]=MAGIC.love.start; Love.dirty=true; t.sadT=8; Bubbles.clear(); saveGame(); }));
   },
   // 心の目が ひらいている あいだ、頭の上に ハートの メーター
@@ -4845,7 +4870,7 @@ const Boss = {
     L.push({ who:'', text:'（「まほう・こうげき・ほのお」の ように、エレメントの 文字で こうげきできる！ くろい 玉は うごいて よけよう）' });
     await Dialog.play({ main:L }); this.hud(true);
   },
-  abort(){ this.started=false; this.hud(false); if(this.mveilM){ this.mveilM.visible=false; this.mveilOn=0; } Buffs.stop('slow'); Buffs.stop('dark'); $('darkFx').classList.remove('on'); if(this.veilM){ this.veilM.visible=false; this.markS.visible=false; } this.floatOn=0; this.orbs.forEach(o=>{ o.s.parent&&o.s.parent.remove(o.s); o.ring.parent&&o.ring.parent.remove(o.ring); }); this.orbs=[]; },
+  abort(){ this.started=false; this.hud(false); this.clearDecoys&&this.clearDecoys(); this.goal=null; if(this.mveilM){ this.mveilM.visible=false; this.mveilOn=0; } Buffs.stop('slow'); Buffs.stop('dark'); $('darkFx').classList.remove('on'); if(this.veilM){ this.veilM.visible=false; this.markS.visible=false; } this.floatOn=0; this.orbs.forEach(o=>{ o.s.parent&&o.s.parent.remove(o.s); o.ring.parent&&o.ring.parent.remove(o.ring); }); this.orbs=[]; },
   fire(rain){ const a=Areas.built[this.area], from=new V3(); this.model.arms[1].children.at(-1).getWorldPosition(from);
     const tx=player.pos.x+R(-.4,.4)+(rain?R(-1.6,1.6):0), tz=player.pos.z+R(-.4,.4)+(rain?R(-1.6,1.6):0), to=new V3(tx,0,tz);
     if(rain) from.set(tx+R(-.5,.5),9,tz+R(-.5,.5));   // 上から ふってくる
@@ -4857,7 +4882,7 @@ const Boss = {
     if(Areas.current!==this.area){ if(this.started) this.abort(); return; }
     if(this.area==='courtyard') Court.update(dt,t); const m=this.model, c=this.cy(); this.t+=dt;
     const ty=this.baseY+(this.floatOn>0?3.4:0); this.curY+=(ty-this.curY)*Math.min(1,dt*1.6);
-    m.g.position.y=this.curY+(this.started||this.area==='courtyard'?Math.sin(this.t*1.3)*.15:0); if(this.started && this.area==='maouroom') m.g.position.z+=(-4.6-m.g.position.z)*Math.min(1,dt);
+    m.g.position.y=this.curY+(this.started||this.area==='courtyard'?Math.sin(this.t*1.3)*.15:0); if(this.started && this.area==='maouroom' && !(this.cy().final && !TimeTrip.past())) m.g.position.z+=(-4.6-m.g.position.z)*Math.min(1,dt);
     m.g.rotation.y=Math.atan2(player.pos.x-m.g.position.x, player.pos.z-m.g.position.z);
     m.wings.forEach((w,i)=>w.rotation.y=(i?1:-1)*(.55+Math.sin(this.t*3)*.25));
     if(Math.random()<.5) FX.spawn({ tex:TEX.sparkle, color:pick(['#7a2a9a','#4a0a5a','#a040c0']), pos:new V3(R(-3,3),.6,R(-3,3)), vel:new V3(R(-.2,.2),R(.5,1.2),R(-.2,.2)), life:R(1.4,2.2), size:R(.4,.8), end:1.2, fade:.6 });
@@ -4903,6 +4928,25 @@ const Boss = {
     for(let i=0;i<18;i++) FX.spawn({ tex:TEX.sparkle, color:'#ffffff', add:true, pos:this.ent.center(), vel:FX.rndDir().multiplyScalar(2), life:.5, size:.4, end:0 });
     if(this.hp<=0){ if(this.cy().final && this.round===1 && !TimeTrip.past()) this.reveal(); else this.win(); }
   },
+  // 3周目：はしりまわる・しゅんかんいどう・ぶんしん
+  decoys:[], rnd(){ const a=R(0,Math.PI*2), r=R(2.5,6.5); return { x:Math.cos(a)*r, z:-1.5+Math.sin(a)*r*.8 }; },
+  smoke(p){ for(let i=0;i<30;i++) FX.spawn({ tex:TEX.sparkle, color:pick(['#1a0a20','#3a1a4a','#000000']), pos:p.clone().add(new V3(R(-.8,.8),R(.5,3),R(-.8,.8))), vel:FX.rndDir().multiplyScalar(R(.3,1)), life:R(.6,1.2), size:R(.8,1.4), end:1.4, fade:.5 }); },
+  wild(dt){ const g=this.model.g; this.mvT=(this.mvT||0)-dt; this.tpT=(this.tpT??9)-dt; this.spT=(this.spT??14)-dt;
+    if(!this.goal || this.mvT<=0){ this.goal=this.rnd(); this.mvT=R(1.6,2.8); }
+    const dx=this.goal.x-g.position.x, dz=this.goal.z-g.position.z, d=Math.hypot(dx,dz), sp=4.2*dt; if(d>.05){ g.position.x+=dx/d*Math.min(sp,d); g.position.z+=dz/d*Math.min(sp,d); }   // はしりまわる
+    if(this.tpT<=0){ this.tpT=R(8,12); this.smoke(g.position); const p=this.rnd(); g.position.x=p.x; g.position.z=p.z; this.goal=null; FX.later(.05,()=>this.smoke(g.position)); Bubbles.show(this.ent,pick(['こっちだ','……おそい','ふふ……']),1.2); }   // しゅんかんいどう
+    if(this.spT<=0 && !this.decoys.length){ this.spT=R(16,20); this.split(); }
+    for(const d2 of this.decoys){ d2.t-=dt; const q=d2.g.position; if(!d2.goal || (d2.mv-=dt)<=0){ d2.goal=this.rnd(); d2.mv=R(1.4,2.4); }
+      const ex=d2.goal.x-q.x, ez=d2.goal.z-q.z, dd=Math.hypot(ex,ez); if(dd>.05){ q.x+=ex/dd*Math.min(sp,dd); q.z+=ez/dd*Math.min(sp,dd); }
+      q.y=g.position.y; d2.g.rotation.y=Math.atan2(player.pos.x-q.x,player.pos.z-q.z); if(d2.t<=0) this.popDecoy(d2,false); } },
+  split(){ const a=Areas.built[this.area]; if(!a) return; Bubbles.show(this.ent,'……ほんものは どれかな？',1.8); toast('魔王が ぶんしんした！ ほんものを さがせ！',2200);
+    for(let k=0;k<2;k++){ const g=this.model.g.clone(); g.traverse(o=>{ if(o===this.veilM||o===this.mveilM||o===this.markS) o.visible=false; }); g.children.forEach(o=>{ if(o.isMesh&&o.geometry&&o.geometry.type==='SphereGeometry'&&o.material&&o.material.transparent) o.visible=false; });
+      const p=this.rnd(); g.position.x=p.x; g.position.y=this.model.g.position.y; g.position.z=p.z; a.root.add(g); this.smoke(g.position);
+      const E=new Entity(); E.name='魔王'; E.height=2.6; E.group=g; const d2={ g, ent:E, t:10, goal:null, mv:0 };
+      E.center=(o=new V3())=>o.copy(g.position).add(new V3(0,1.6,0)); E.headPos=(o=new V3())=>o.copy(g.position).add(new V3(0,3.3,0)); E.react=()=>this.popDecoy(d2,true); E.talk=()=>{}; E.update=()=>{}; E.updateFX=()=>{}; g.userData.entity=E;
+      this.decoys.push(d2); } },
+  popDecoy(d2,hit){ this.smoke(d2.g.position); d2.g.removeFromParent(); this.decoys=this.decoys.filter(x=>x!==d2); if(hit) toast('にせもの だった！',1400); },
+  clearDecoys(){ for(const d2 of this.decoys.slice()) this.popDecoy(d2,false); },
   principalFace(){ const h=this.model.head; if(h.userData.sun) return; h.children.forEach(c=>c.visible=false); const g=new THREE.Group(); h.add(g); sunHead(g,{}); h.userData.sun=g; },
   async reveal(){ this.revealing=true; this.abort(); Quick.battleEnd(); const m=this.model.g, a=Areas.built[this.area];
     for(let k=0;k<4;k++) FX.later(k*.3,()=>{ for(let i=0;i<40;i++) FX.spawn({ tex:TEX.sparkle, color:pick(['#000000','#1a0a20','#2a1a30']), pos:m.position.clone().add(new V3(R(-1.5,1.5),R(0,3.5),R(-1.5,1.5))), vel:FX.rndDir().multiplyScalar(R(.3,1)), life:R(1.4,2.4), size:R(1,1.8), end:1.6, fade:.5 }); });
@@ -4923,6 +4967,7 @@ const Boss = {
     this.revealing=false; toast('デッキや 魔法を ととのえてから、校長に ちかづこう',3200); },
   // 周ごとの わざ：浮遊して 上から こうげき／まもりのベール／デバフ／属性マーク
   mechanics(dt,c){ const m=this.model;
+    if(c.final && !TimeTrip.past()) this.wild(dt);
     if(c.float){ if(this.floatOn>0){ this.floatOn-=dt; this.rainT-=dt; if(this.rainT<=0){ this.rainT=.75; this.fire(true); } if(this.floatOn<=0) this.floatT=c.float; }
       else if((this.floatT-=dt)<=0){ this.floatOn=6; this.rainT=1.2; Bubbles.show(this.ent,'……上を 見よ！',1.6); toast('魔王が 宙に うかんだ！ 上から 魔法が ふってくる！',2000); } }
     if(c.veil){ if(this.veilOn>0){ this.veilOn-=dt; if(this.veilOn<=0){ this.veilM.visible=false; this.veilT=c.veil; } }
@@ -5382,6 +5427,7 @@ function updateWake(dt){
 }
 function updatePlayer(dt,t){
   if(wakeAnim){ updateWake(dt); return; }
+  if(World4.fall){ World4.updateFall(dt); return; }
   let mx=joy.x, my=joy.y; if(Dialog.active || !$('charmake').classList.contains('hidden')){ mx=0; my=0; }
   if(keys.KeyW||keys.ArrowUp) my=-1; if(keys.KeyS||keys.ArrowDown) my=1; if(keys.KeyA) mx=-1; if(keys.KeyD) mx=1;
   if(keys.ArrowLeft) player.yaw+=dt*2; if(keys.ArrowRight) player.yaw-=dt*2;
@@ -5389,7 +5435,7 @@ function updatePlayer(dt,t){
   if(seated){ if(Areas.current!==(seated.area||'cafe')) seated=null; else if(mag>0 && $('cafeMenu').classList.contains('hidden') && !Dialog.active) (seated.stand||(()=>Cafe.stand()))(); else mag=0; }
   player.moving=mag>0;
   if(mag>0){ const s=Math.sin(player.yaw), c=Math.cos(player.yaw), l=Math.hypot(mx,my);
-    const fx=-s, fz=-c, rx=c, rz=-s, f=-my/l, r=mx/l, sp=CFG.speed*mag*dt*Buffs.mult('speed')*Broom.mult()*Arena.speedMul()*(Buffs.get('slow')?.5:1);
+    const fx=-s, fz=-c, rx=c, rz=-s, f=-my/l, r=mx/l, sp=CFG.speed*mag*dt*Buffs.mult('speed')*Broom.mult()*Arena.speedMul()*(Buffs.get('slow')?.5:1)*World4.moveMul;
     const prev=player.pos.clone(), h0=groundAt(prev.x,prev.z);
     player.pos.x+=(fx*f+rx*r)*sp; player.pos.z+=(fz*f+rz*r)*sp;
     resolve(player.pos, CFG.radius, npcs.map(n=>({ x:n.group.position.x, z:n.group.position.z, r:.28 })));
@@ -5686,7 +5732,11 @@ function applySettings(){ $('joyWrap').style.opacity=Settings.stick?1:0; }
 const fill = t => String(t).replace(/\{name\}/g, Game.name||'きみ').replace(/\{word\}/g, Story.word||'').replace(/\{target\}/g, Story.target||'');
 const Dialog = {
   active:false, script:null, sec:'main', i:0, resolve:null,
-  play(script){ return new Promise(res=>{ if(this.active) this.finish(); this.active=true; this.script=script; this.sec='main'; this.i=0; this.resolve=res;
+  // わりこみで おわる 会話の のこりから、だいじな うけとり（文字・アイテム・レシピ）だけは 実行する
+  flushActs(){ const S=this.script||{}, seen=new Set(); const walk=(sec,i)=>{ const L=S[sec]||[]; for(let k=i;k<L.length;k++){ const a=L[k].act; if(!a) continue;
+      const t=a.split(':')[0]; if(['unlock','unlockMany','item','recipe'].includes(t) && !seen.has(a)){ seen.add(a); try{ runAct(a); }catch(e){} } } };
+    walk(this.sec,this.i); },
+  play(script){ return new Promise(res=>{ if(this.active){ this.flushActs(); this.finish(); } this.active=true; this.script=script; this.sec='main'; this.i=0; this.resolve=res;
     document.body.classList.add('talking'); closeGrim(); this.show(); }); },
   cur(){ return (this.script[this.sec]||[])[this.i]; },
   show(){
@@ -6184,6 +6234,89 @@ function buildWitch(a){
 const Shop = { slots:[] };
 // カフェ：せきに すわって 注文
 let seated=null;
+// ===== わかれを ことわる・うけいれる こいびとの ことば =====
+function breakVoice(nm,g){ const V={
+  m:{ no:['……は？ まてよ、{name}。','オレは まだ {name}と わかれたくねえ！','ぜったい わかれねえからな！ ……ぜったいだ。'],
+      ok:['……そこまで いうなら、しかたねえな。','……たのしかったぜ。ほんとに。','いままで ありがとな、{name}。'] },
+  f:{ no:['えっ……{name}、なに いってるの？','わたしは まだ {name}と わかれたくない！','ぜったい わかれないもん！ ……ばか。'],
+      ok:['……そこまで いうなら、しかたないね。','……でも、たのしかったよ。ほんとうに。','いままで ありがとう、{name}。'] },
+  ホムラ:{ no:['はあ!? なに いってんだよ、{name}！','オレは まだ {name}と わかれたくねえ！ もえつきるまで いっしょだって きめたんだ！','ぜったい わかれねえ！ ……ぜってーだ！'],
+      ok:['……ちぇっ。そこまで いうなら、しかたねえよ。','オレの ほのおは、まだ {name}の ために もえてるからな。','……じゃあな。げんきで いろよ。'] },
+  ミズハ:{ no:['……え？ うそ、だよね……？','わたしは まだ {name}と わかれたくない……！','ぜったい……ぜったい わかれないもん……！'],
+      ok:['……そこまで いうなら、しかたない……よね。','なみだって、みずの 魔法でも とめられないんだね……。','いままで ありがとう、{name}。'] },
+  ヨゾラ:{ no:['……ふうん。そういう こと いうんだ。','あたしは まだ {name}と わかれたくない！ ぜったい わかれないもん！','よるが あけても、はなれて あげないんだから。'],
+      ok:['……そこまで いうなら、しかたないか。','……べつに、さみしく なんか ないし。','……ばいばい、{name}。'] },
+  Garnet:{ no:['……ちょっと、{name}。いま なんて いったの？','わたしは まだ {name}と わかれたくないの！ ぜったい わかれないもん！','この ティアラに かけて、みとめないんだから！'],
+      ok:['……そこまで いうなら、しかたないわね。','{name}との じかん、どんな 宝石より きらきら してたのよ。','……さようなら、{name}。'] },
+  Daisy:{ no:['え……{name}、ほんきで いってるんですか？','わたし、まだ {name}と わかれたくないです！ ぜったい わかれないもん……！','……おはなだって、まだ つぼみ なのに。'],
+      ok:['……そこまで いうなら、しかたない ですね。','{name}と いっしょで、まいにち おはなばたけ みたいでした。','いままで ありがとうございました、{name}。'] },
+  Tomatin:{ no:['ええっ!? {name}、うそでしょ!?','ぼく まだ {name}と わかれたくないよ！ ぜったい わかれないもん！','……やだやだ！ ぜーったい やだ！'],
+      ok:['……そこまで いうなら、しかたないかあ。','ぼく、{name}と いっしょで すっごく たのしかったよ。','……ありがとね、{name}。'] },
+  }; return V[nm] || V[String(nm).replace('チャンピオン ','')] || V[g==='m'?'m':'f']; }
+// ===== カフェの 料理（3Dの 本物っぽい みため／メニューの 絵） =====
+function cafeDish(id){ const g=new THREE.Group(), M=(c,o={})=>new THREE.MeshToonMaterial({ color:c, gradientMap:GRAD, ...o }), A=(geo,m,x,y,z,par=g)=>{ const k=new THREE.Mesh(geo,m); k.position.set(x,y,z); par.add(k); return k; };
+  const glass=M('#e8f6ff',{ transparent:true, opacity:.35, depthWrite:false }), white=M('#fffaf2'), plate=()=>A(new THREE.CylinderGeometry(.11,.09,.014,24), white, 0,.007,0);
+  const sparkle=(x,y,z,c='#ffe27a')=>{ const st=A(new THREE.OctahedronGeometry(.012), M(c,{ emissive:new THREE.Color(c), emissiveIntensity:.6 }), x,y,z); st.scale.set(1,1,.5); return st; };
+  const fade=[]; // たべたら へる ぶぶん
+  if(id==='water'){ A(new THREE.CylinderGeometry(.05,.05,.008,20), M('#c8a070',{ map:TEX.wood }), 0,.004,0);
+    A(new THREE.CylinderGeometry(.04,.034,.12,20,1,true), glass, 0,.068,0); const w=A(new THREE.CylinderGeometry(.037,.032,.085,20), M('#bfe8ff',{ transparent:true, opacity:.55 }), 0,.05,0); fade.push(w);
+    for(let i=0;i<3;i++){ const ic=A(new THREE.BoxGeometry(.022,.022,.022), M('#ffffff',{ transparent:true, opacity:.7 }), R(-.012,.012),.08+i*.005,R(-.012,.012)); ic.rotation.set(R(0,1),R(0,1),0); fade.push(ic); }
+    A(new THREE.TorusGeometry(.04,.002,4,24), M('#ffffff',{ transparent:true, opacity:.6 }), 0,.128,0).rotation.x=Math.PI/2; }
+  else if(id==='blend'){ plate().scale.set(.85,1,.85); A(new THREE.CylinderGeometry(.05,.037,.07,20), white, 0,.05,0);
+    const cf=A(new THREE.CylinderGeometry(.046,.046,.004,20), M('#3a1e10'), 0,.083,0); fade.push(cf);
+    for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; fade.push(sparkle(Math.cos(a)*.025,.087,Math.sin(a)*.025)); }   // ほしぞらの ラテアート
+    const h=A(new THREE.TorusGeometry(.022,.006,6,14,Math.PI*1.3), white, .055,.055,0); h.rotation.z=-Math.PI*.65;
+    for(let i=0;i<3;i++){ const sm=glowSprite('#ffffff',.06,.25); sm.position.set(R(-.01,.01),.12+i*.03,0); g.add(sm); fade.push(sm); } }
+  else if(id==='cocoa'){ A(new THREE.CylinderGeometry(.05,.045,.09,20), M('#c8584a'), 0,.045,0); A(new THREE.TorusGeometry(.026,.008,6,14), M('#c8584a'), .056,.05,0);
+    const co=A(new THREE.CylinderGeometry(.045,.045,.004,20), M('#6a3a1e'), 0,.088,0); fade.push(co);
+    const cr=A(new THREE.SphereGeometry(.04,14,10), white, 0,.1,0); cr.scale.set(1,.55,1); fade.push(cr); const cr2=A(new THREE.ConeGeometry(.025,.04,12), white, 0,.13,0); fade.push(cr2);
+    for(const [x,z,c] of [[.02,.01,'#ffd8e8'],[-.018,-.012,'#ffffff']]){ const ms=A(new THREE.BoxGeometry(.016,.016,.016), M(c), x,.122,z); ms.rotation.y=.5; fade.push(ms); } }
+  else if(id==='soda'){ A(new THREE.CylinderGeometry(.042,.032,.17,20,1,true), glass, 0,.09,0);
+    const sd=A(new THREE.CylinderGeometry(.039,.03,.13,20), M('#4ab0f0',{ transparent:true, opacity:.75, emissive:new THREE.Color('#1a5a9a'), emissiveIntensity:.3 }), 0,.07,0); fade.push(sd);
+    const top=A(new THREE.CylinderGeometry(.04,.04,.02,20), M('#bff0ff',{ transparent:true, opacity:.8 }), 0,.142,0); fade.push(top);
+    for(let i=0;i<8;i++) fade.push(A(new THREE.SphereGeometry(.004,6,4), M('#ffffff',{ transparent:true, opacity:.8 }), R(-.025,.025),R(.02,.13),R(-.025,.025)));
+    const stw=A(new THREE.CylinderGeometry(.005,.005,.2,8), M('#ff5a7a'), .015,.16,0); stw.rotation.z=-.25;
+    const star=A(new THREE.OctahedronGeometry(.022), M('#ffd23f',{ emissive:new THREE.Color('#ffb000'), emissiveIntensity:.5 }), -.022,.17,0); star.scale.set(1,1,.35); fade.push(star);   // ながれ星
+    const tail=glowSprite('#fff3a0',.1,.6); tail.position.set(-.04,.185,0); g.add(tail); fade.push(tail); }
+  else if(id==='pudding'){ plate(); const pd=A(new THREE.CylinderGeometry(.04,.055,.06,20), M('#ffd86a'), 0,.044,0); fade.push(pd);
+    const cm=A(new THREE.CylinderGeometry(.041,.041,.012,20), M('#8a4a18'), 0,.08,0); fade.push(cm);
+    const moon=A(new THREE.SphereGeometry(.018,12,10), M('#fff6c0',{ emissive:new THREE.Color('#ffe080'), emissiveIntensity:.5 }), 0,.094,0); fade.push(moon);   // おつきさま
+    for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; fade.push(A(new THREE.SphereGeometry(.009,8,6), white, Math.cos(a)*.07,.02,Math.sin(a)*.07)); } }
+  else if(id==='cake'){ plate(); const C=new THREE.Group(); C.position.y=.014; C.rotation.y=-.4; g.add(C); fade.push(C);
+    const wedge=(r,h,y,c)=>{ const w=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12,1,false,0,Math.PI/3.2), M(c)); w.position.set(-.035,y,-.02); C.add(w); };
+    wedge(.09,.022,.011,'#ffe8b0'); wedge(.09,.008,.026,'#ffffff'); wedge(.09,.022,.041,'#ffe8b0'); wedge(.092,.012,.058,'#ffffff');
+    for(let i=0;i<5;i++){ const cl=new THREE.Mesh(new THREE.SphereGeometry(R(.012,.018),10,8), M('#ffffff')); cl.position.set(-.035+Math.cos(i*.2)*.05,.072,-.02+Math.sin(i*.2)*.05); C.add(cl); }   // くもの クリーム
+    const sb=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8), M('#e83a4a')); sb.position.set(.005,.085,.005); sb.scale.set(1,1.2,1); C.add(sb); }
+  else if(id==='pancake'){ plate(); const P=new THREE.Group(); g.add(P); fade.push(P);
+    for(let i=0;i<3;i++){ const pc=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.018,24), M('#e8a858')); pc.position.y=.022+i*.02; P.add(pc); const tp=new THREE.Mesh(new THREE.CylinderGeometry(.068,.068,.002,24), M('#b8682a')); tp.position.y=.032+i*.02; P.add(tp); }
+    const sy=new THREE.Mesh(new THREE.CylinderGeometry(.06,.072,.006,24), M('#c87a1a',{ transparent:true, opacity:.85 })); sy.position.y=.075; P.add(sy);
+    const bt=new THREE.Mesh(new THREE.BoxGeometry(.03,.014,.03), M('#fff2a0')); bt.position.y=.084; bt.rotation.y=.4; P.add(bt);
+    for(let i=0;i<7;i++){ const st=new THREE.Mesh(new THREE.OctahedronGeometry(.008), M('#ffe27a',{ emissive:new THREE.Color('#ffc000'), emissiveIntensity:.6 })); st.position.set(R(-.05,.05),.08,R(-.05,.05)); P.add(st); } }   // ほしくず
+  g.userData.eaten=()=>{ fade.forEach(o=>o.visible=false); };
+  return g; }
+// メニューの 絵（Canvas で 手がき）
+function cafeIcon(id){ TEX.cafeIc=TEX.cafeIc||{}; if(TEX.cafeIc[id]) return TEX.cafeIc[id];
+  const c=makeCanvas(96,96), g=c.getContext('2d'), E=(x,y,rx,ry,col,st='#5a3a28')=>{ g.beginPath(); g.ellipse(x,y,rx,ry,0,0,7); g.fillStyle=col; g.fill(); if(st){ g.lineWidth=2.5; g.strokeStyle=st; g.stroke(); } };
+  const star=(x,y,r,col)=>{ g.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*.45:r; g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } g.closePath(); g.fillStyle=col; g.fill(); };
+  const plate=()=>E(48,78,38,10,'#fffaf2','#b8a890');
+  if(id==='water'){ g.fillStyle='rgba(200,235,255,.6)'; g.beginPath(); g.moveTo(30,22); g.lineTo(66,22); g.lineTo(62,82); g.lineTo(34,82); g.closePath(); g.fill(); g.strokeStyle='#8ab8d8'; g.lineWidth=3; g.stroke();
+    g.fillStyle='rgba(120,200,250,.55)'; g.fillRect(34,40,28,40); for(const [x,y] of [[40,44],[52,50],[44,58]]){ g.fillStyle='rgba(255,255,255,.85)'; g.fillRect(x,y,10,10); } }
+  else if(id==='blend'){ plate(); E(48,62,26,8,'#fffaf2'); g.fillStyle='#fffaf2'; g.beginPath(); g.moveTo(22,40); g.lineTo(74,40); g.lineTo(66,66); g.lineTo(30,66); g.closePath(); g.fill(); g.strokeStyle='#5a3a28'; g.lineWidth=2.5; g.stroke();
+    g.beginPath(); g.arc(76,52,8,-1.3,1.3); g.stroke(); E(48,40,26,7,'#3a1e10'); for(const [x,y] of [[40,40],[52,39],[58,41]]) star(x,y,3.2,'#ffe27a');
+    g.strokeStyle='rgba(255,255,255,.7)'; g.lineWidth=3; for(const x of [40,52]){ g.beginPath(); g.moveTo(x,30); g.quadraticCurveTo(x+6,22,x,14); g.stroke(); } }
+  else if(id==='cocoa'){ g.fillStyle='#c8584a'; g.beginPath(); g.roundRect(24,34,44,46,8); g.fill(); g.strokeStyle='#5a3a28'; g.lineWidth=2.5; g.stroke(); g.beginPath(); g.arc(70,56,9,-1.4,1.4); g.stroke();
+    E(46,34,22,6,'#6a3a1e'); E(46,26,20,12,'#ffffff','#c8b8a8'); E(46,16,9,8,'#ffffff','#c8b8a8'); g.fillStyle='#ffd8e8'; g.fillRect(52,18,8,8); }
+  else if(id==='soda'){ g.fillStyle='rgba(220,240,255,.5)'; g.beginPath(); g.moveTo(32,16); g.lineTo(64,16); g.lineTo(60,86); g.lineTo(36,86); g.closePath(); g.fill(); g.strokeStyle='#8ab8d8'; g.lineWidth=3; g.stroke();
+    const gr=g.createLinearGradient(0,30,0,86); gr.addColorStop(0,'#8ad8ff'); gr.addColorStop(1,'#2a7ad8'); g.fillStyle=gr; g.beginPath(); g.moveTo(34,30); g.lineTo(62,30); g.lineTo(59,84); g.lineTo(37,84); g.closePath(); g.fill();
+    for(let i=0;i<8;i++){ g.beginPath(); g.arc(40+((i*7)%18),40+i*5,2,0,7); g.fillStyle='rgba(255,255,255,.8)'; g.fill(); } g.strokeStyle='#ff5a7a'; g.lineWidth=4; g.beginPath(); g.moveTo(54,8); g.lineTo(50,50); g.stroke();
+    star(34,22,10,'#ffd23f'); g.strokeStyle='rgba(255,240,160,.8)'; g.lineWidth=3; g.beginPath(); g.moveTo(26,28); g.lineTo(12,36); g.stroke(); }
+  else if(id==='pudding'){ plate(); g.fillStyle='#ffd86a'; g.beginPath(); g.moveTo(32,34); g.lineTo(64,34); g.lineTo(72,76); g.lineTo(24,76); g.closePath(); g.fill(); g.strokeStyle='#5a3a28'; g.lineWidth=2.5; g.stroke();
+    g.fillStyle='#8a4a18'; g.beginPath(); g.moveTo(32,34); g.lineTo(64,34); g.lineTo(66,44); g.quadraticCurveTo(48,50,30,44); g.closePath(); g.fill(); E(48,26,9,9,'#fff6c0','#d8b850'); E(51,24,6,6,'#8a4a18',null); }
+  else if(id==='cake'){ plate(); g.fillStyle='#ffe8b0'; g.beginPath(); g.moveTo(18,74); g.lineTo(78,74); g.lineTo(78,44); g.lineTo(30,32); g.closePath(); g.fill(); g.strokeStyle='#5a3a28'; g.lineWidth=2.5; g.stroke();
+    g.fillStyle='#ffffff'; g.fillRect(19,52,58,6); g.fillRect(19,62,58,4); for(const [x,y,r] of [[34,32,8],[46,34,9],[58,38,9],[70,42,8]]) E(x,y,r,r*.8,'#ffffff','#c8c0d8'); E(48,24,6,7,'#e83a4a'); }
+  else if(id==='pancake'){ plate(); for(let i=0;i<3;i++){ E(48,66-i*11,32,9,'#e8a858'); } E(48,44,30,8,'#c87a1a',null); g.fillStyle='#fff2a0'; g.fillRect(42,34,14,9); g.strokeStyle='#5a3a28'; g.strokeRect(42,34,14,9);
+    g.fillStyle='#c87a1a'; g.beginPath(); g.moveTo(24,48); g.quadraticCurveTo(20,58,24,62); g.quadraticCurveTo(28,56,26,48); g.fill(); for(const [x,y] of [[30,40],[62,42],[70,36],[36,32],[58,30]]) star(x,y,4,'#ffe27a'); }
+  return TEX.cafeIc[id]=c.toDataURL(); }
 const Cafe = {
   seats:[], master:null, dishes:[],
   get seated(){ return seated; },
@@ -6196,14 +6329,15 @@ const Cafe = {
       FX.later(.5,()=>this.openMenu()); };
     if(n){ veil(go).then(after); } else { go(); after(); }
   },
-  stand(){ if(!seated) return; const s=seated, n=DateWalk.here(); this.closeMenu();
+  clearDishes(){ for(const d of this.dishes) d.removeFromParent(); this.dishes=[]; },
+  stand(){ if(!seated) return; const s=seated, n=DateWalk.here(); this.closeMenu(); this.clearDishes();
     const go=()=>{ seated=null; player.pos.set(s.x+(s.x-s.tx)*.5,0,s.z); if(n && n.sitAt){ n.sitAt=null; n.group.position.set(player.pos.x+(s.x-s.tx)*.4,0,s.z+.7); } };
     if(n && n.sitAt) veil(go); else go(); },
   mul(){ return seated && DateWalk.here() ? 2 : 1; },   // おでかけ中は 2人分
   openMenu(){ if(Dialog.active) return; if(TimeTrip.shopNo(this.master)) return; closeGrim(); $('cafeMenu').classList.remove('hidden'); this.render(); },
   closeMenu(){ $('cafeMenu').classList.add('hidden'); },
   render(){ $('cafeMoney').textContent=Wallet.get(); const k=this.mul();
-    $('cafeList').innerHTML=TOWN.interiors.cafe.menu.map((m,i)=>`<button class="cmItem ${Wallet.get()<m.price*k?'poor':''}" data-i="${i}"><span class="ic">${m.icon}</span><span class="tx"><b>${m.name}</b><small>${m.desc}</small></span><span class="pr">${m.price?m.price*k+' G'+(k>1?'<small style="display:block;font-size:10px;opacity:.7">2人分</small>':''):'無料'}</span></button>`).join('');
+    $('cafeList').innerHTML=TOWN.interiors.cafe.menu.map((m,i)=>`<button class="cmItem ${Wallet.get()<m.price*k?'poor':''}" data-i="${i}"><span class="ic"><img class="iart" src="${cafeIcon(m.id)}"></span><span class="tx"><b>${m.name}</b><small>${m.desc}</small></span><span class="pr">${m.price?m.price*k+' G'+(k>1?'<small style="display:block;font-size:10px;opacity:.7">2人分</small>':''):'無料'}</span></button>`).join('');
     $('cafeList').querySelectorAll('button').forEach(b=>b.onclick=()=>this.order(TOWN.interiors.cafe.menu[+b.dataset.i])); },
   order(m){
     if(!seated) return this.closeMenu();
@@ -6212,17 +6346,61 @@ const Cafe = {
     this.closeMenu(); const s=seated;
     if(this.master) Bubbles.show(this.master,`「${m.name}」ですね。しょうしょう おまちください`,2.4);
     FX.later(2.2,()=>{ if(seated!==s) return;
-      const dsh=new THREE.Sprite(new THREE.SpriteMaterial({ map:emojiTex(m.icon), transparent:true, depthWrite:false })); dsh.scale.set(.32,.32,1);
-      dsh.position.set(lerp(s.tx,s.x,.32),.93,s.tz); ROOT.add(dsh); this.dishes.push(dsh);
-      let dsh2=null; if(k>1 && n && n.sitAt){ dsh2=new THREE.Sprite(dsh.material.clone()); dsh2.scale.copy(dsh.scale); dsh2.position.set(lerp(s.tx,n.sitAt.x,.32),.93,s.tz); ROOT.add(dsh2); this.dishes.push(dsh2); }
+      const room=(Areas.built.cafe||{}).root||ROOT;
+      const dsh=cafeDish(m.id); dsh.position.set(lerp(s.tx,s.x,.32),.86,s.tz); room.add(dsh); this.dishes.push(dsh);
+      let dsh2=null; if(k>1 && n && n.sitAt){ dsh2=cafeDish(m.id); dsh2.position.set(lerp(s.tx,n.sitAt.x,.32),.86,s.tz); room.add(dsh2); this.dishes.push(dsh2); }
       if(this.master) Bubbles.show(this.master,'おまちどうさま。',2);
       for(let i=0;i<14;i++) FX.spawn({ tex:TEX.sparkle, color:'#ffe9a0', add:true, pos:dsh.position.clone(), vel:FX.rndDir().multiplyScalar(.8), life:.6, size:.15, end:0 });
-      FX.later(2.4,()=>{ if(seated!==s) return;
+      const date=!!(n && dsh2) && m.id!=='water', EAT=date?(['blend','cocoa','soda'].includes(m.id)?8:6.6):2.4;   // おひやは アニメなし
+      if(date) this.dateBite(n, dsh, dsh2, m.id, s);
+      FX.later(EAT,()=>{ if(seated!==s){ this.clearDishes(); return; }
         if(m.mana){ Game.mana=Math.min(manaMax(),Game.mana+m.mana); renderMana(); }
         if(m.speed) Buffs.set('speed',m.name,m.speed,{ mult:1.6 });
-        dsh.material.opacity=.35; if(dsh2) dsh2.material.opacity=.35; toast(`${m.name}を いただいた！ ごちそうさま${m.mana?`（魔力 +${m.mana}）`:''}`,2600); saveGame();
-        if(n && dsh2){ const D=(DateWalk.male(n)&&STORY.dateCafeM)||STORY.dateCafe||{}; addLove(n.name,1); FX.later(1.2,()=>{ Bubbles.show(n, fill(D[m.id]||D.default||'おいしかったね'), 3.4); FX.emote(n,'こころ'); }); }
+        for(const d of [dsh,dsh2]) if(d && d.userData.eaten) d.userData.eaten(); toast(`${m.name}を いただいた！ ごちそうさま${m.mana?`（魔力 +${m.mana}）`:''}`,2600); saveGame();
+        if(n && dsh2){ const D=(DateWalk.male(n)&&STORY.dateCafeM)||STORY.dateCafe||{}; addLove(n.name,1); FX.later(1.6,()=>{ Bubbles.show(n, fill(D[m.id]||D.default||'おいしかったね'), 3.4); FX.emote(n,'こころ'); }); }
         FX.later(6,()=>{ for(const d of [dsh,dsh2]) if(d){ d.removeFromParent(); this.dishes=this.dishes.filter(x=>x!==d); } }); }); });
+  },
+  // こいびとと「ひとくち こうかん」：スプーンが とんでくる ちいさな アニメ
+  dateBite(n, mine, theirs, id, s){ const male=DateWalk.male(n), nm=Game.name||'きみ', f=t=>t.split('{name}').join(nm);
+    const A=male?['なあ、{name}。……ひとくち こうかん しねえ？','{name}の それ、うまそうだな。……ひとくち くれよ','ほら、あーん。……はやく くえって、てれるだろ']
+               :['ねえ、{name}。……ひとくち こうかん する？','{name}の それ、おいしそう……ひとくち ちょうだい？','はい、あーん……して？'];
+    const B=male?['……いまの、かんせつキス……い、いや なんでもねえ！','{name}が くうと、なんか こっちまで うまく かんじるな','……ほっぺ、ついてるぞ。……ほら、とれた']
+               :['……いまの、かんせつキス……だよね。えへへ','{name}と たべると、もっと おいしくなるね','……ほっぺに ついてるよ。……とってあげる'];
+    const col={ water:'#bfe8ff', blend:'#5a3018', cocoa:'#ffffff', soda:'#4ab0f0', pudding:'#ffd86a', cake:'#fff4e0', pancake:'#e8a858' }[id]||'#ffffff';
+    const spoon=()=>{ const g=new THREE.Group(), sv=new THREE.MeshToonMaterial({ color:'#e8e8f0', gradientMap:GRAD });
+      const h=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.14,6), sv); h.rotation.x=Math.PI/2; h.position.z=-.07; g.add(h);
+      const bowl=new THREE.Mesh(new THREE.SphereGeometry(.024,10,8), sv); bowl.scale.set(1,.4,1.3); g.add(bowl);
+      const bite=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8), new THREE.MeshToonMaterial({ color:col, gradientMap:GRAD })); bite.position.y=.012; g.add(bite); g.userData.bite=bite; return g; };
+    const room=(Areas.built.cafe||{}).root||ROOT, ok=()=>seated===s && n.sitAt;
+    const fly=(from,toFn,dur,done)=>{ const sp=spoon(); sp.position.copy(from); room.add(sp); this.dishes.push(sp); let t=0;
+      const step=()=>{ if(!ok()){ sp.removeFromParent(); return; } t+=.03; const k=Math.min(1,t/dur), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2, to=toFn();
+        sp.position.lerpVectors(from,to,e); sp.position.y+=Math.sin(k*Math.PI)*.18; sp.lookAt(to.x,sp.position.y,to.z);
+        if(k<1) FX.later(.03,step); else { sp.userData.bite.visible=false; done&&done(); FX.later(.5,()=>{ sp.removeFromParent(); this.dishes=this.dishes.filter(x=>x!==sp); }); } };
+      step(); };
+    const hearts=(pos,c=8)=>{ for(let i=0;i<c;i++) FX.spawn({ tex:FX.tex('こころ'), pos:pos.clone(), vel:new V3(R(-.4,.4),R(.5,1.1),R(-.4,.4)), life:1.1, size:.13, end:0 }); };
+    if(['blend','cocoa','soda'].includes(id)) return this.dateSip(n, mine, s, male, f, B, hearts, ok);
+    FX.later(.7,()=>{ if(!ok()) return; Bubbles.show(n, f(pick(A)), 2.6); n.group.rotation.x=.08; });
+    FX.later(2.0,()=>{ if(!ok()) return;   // あいての スプーンが こちらの くちもとへ
+      const from=theirs.position.clone().add(new V3(0,.12,0));
+      fly(from, ()=>new V3(camera.position.x,camera.position.y-.08,camera.position.z).add(new V3(0,0,-.18).applyQuaternion(camera.quaternion)), 1.0, ()=>{ hearts(camera.position.clone().add(new V3(0,-.1,-.4).applyQuaternion(camera.quaternion)),10); toast('（……あーん。どきっ）',1600); }); });
+    FX.later(3.4,()=>{ if(!ok()) return;   // こんどは こちらから あいてへ
+      const from=mine.position.clone().add(new V3(0,.12,0));
+      fly(from, ()=>n.group.position.clone().add(new V3(0,1.05,0)), 1.0, ()=>{ hearts(n.group.position.clone().add(new V3(0,1.3,0)),8); FX.emote(n,'てれる'); }); });
+    FX.later(4.8,()=>{ if(!ok()) return; n.group.rotation.x=0; Bubbles.show(n, f(pick(B)), 3); addLove(n.name,1); });
+  },
+  // のみもの：じぶんの カップが こいびとの くちもとへ → ひとくち → もどって じぶんも のむ
+  dateSip(n, cup, s, male, f, B, hearts, ok){
+    const home=cup.position.clone();
+    const move=(toFn,dur,tilt,done)=>{ const from=cup.position.clone(), r0=cup.rotation.z; let t=0;
+      const step=()=>{ if(!ok()){ cup.position.copy(home); cup.rotation.set(0,0,0); return; } t+=.03; const k=Math.min(1,t/dur), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+        cup.position.lerpVectors(from,toFn(),e); cup.rotation.z=r0+(tilt-r0)*e; if(k<1) FX.later(.03,step); else done&&done(); }; step(); };
+    const toN=()=>n.group.position.clone().add(new V3(0,.92,0)).lerp(home,.25), toMe=()=>camera.position.clone().add(new V3(0,-.16,-.3).applyQuaternion(camera.quaternion));
+    FX.later(.6,()=>{ if(!ok()) return; Bubbles.show(n, f(male?'なあ、{name}の それ、ひとくち くれよ。……ちょうだい？':'ねえ、{name}の それ、ひとくち ちょうだい？'), 2.4); n.group.rotation.x=.08; });
+    FX.later(1.6,()=>move(toN,.9,0,()=>{          // こいびとが ひとくち
+      const dir=Math.sign(n.group.position.x-home.x)||1; move(toN,.5,.5*dir,()=>FX.later(.6,()=>{ if(!ok()) return; FX.emote(n,'てれる'); hearts(n.group.position.clone().add(new V3(0,1.3,0)),6);
+        move(toN,.3,0,()=>move(toMe,1.0,0,()=>{   // じぶんも のむ
+          move(toMe,.4,.45,()=>FX.later(.6,()=>{ if(!ok()) return; hearts(camera.position.clone().add(new V3(0,-.1,-.4).applyQuaternion(camera.quaternion)),10); toast('（……ごくん。どきっ）',1600);
+            move(()=>home,.8,0,()=>{ if(!ok()) return; n.group.rotation.x=0; Bubbles.show(n, f(B[0]), 3); addLove(n.name,1); }); })); })); })); }));
   },
   init(){ $('cafeClose').onclick=()=>this.closeMenu(); $('cafeStand').onclick=()=>this.stand(); $('cafeMenu').addEventListener('click',e=>{ if(e.target.id==='cafeMenu') this.closeMenu(); }); },
 };
@@ -7154,6 +7332,8 @@ const SHOP_GOODS = {
   dougu: [ { icon:'📘', name:'クイック魔法のコツ', desc:()=>`クイック魔法の らんが 1つ ふえる（いま ${Quick.slots()}こ）`,
     price:()=>500*(Quick.slots()-1), out:()=>null,
     buy:()=>{ Game.flags.qslots=Quick.slots()+1; saveGame(); Quick.render(); Dialog.play({ main:[ { who:'', text:`（『クイック魔法のコツ』を よんだ……クイック魔法の らんが ${Quick.slots()}つに なった！）` } ] }); } },
+    { icon:()=>itemIcon('elixir'), name:'まんたんエリクサー', stay:true, desc:()=>`のむと 魔力が ぜんかいする（もっている ×${Inv.count('elixir')}）`, price:()=>ITEMS.elixir.buy, out:()=>null,
+      buy:()=>{ Inv.add('elixir',1,true); toast('まんたんエリクサーを かった！ バッグの 道具に しまったよ',2000); } },
     ...['map_forest','map_cave'].map(id=>({ icon:()=>itemIcon(id), name:ITEMS[id].name, desc:()=>`バッグの 道具に はいる。${ITEMS[id].map==='forest'?'森':'洞窟'}の 中で 地図ボタンから いつでも ひらける`,
       price:()=>200, out:()=>Inv.has(id)?'もう もっている':null,
       buy:()=>{ Inv.add(id,1); Dialog.play({ main:[ { who:'カンカン', text:`まいど！ ${ITEMS[id].map==='forest'?'森は 霧が こいからな、まよったら':'洞窟は くらいからな、まよったら'} 地図を ひらくんだぞ` }, { who:'', text:`（${ITEMS[id].name}を バッグに しまった。${ITEMS[id].map==='forest'?'森':'洞窟'}に 入ると、右下に 地図ボタンが でるよ）` } ] }); } })),
@@ -7483,7 +7663,7 @@ const World4 = {
       { who:'', text:'（……なんだか、やけに しずかだ。いつもの ドンドンも、だれの こえも きこえない）' } ] });
     Story.updateGoal(); },
   // エリアに はいるたび：住民を「もの」に、ふわふわ うかぶ ものを けす
-  onEnter(id){ document.body.classList.add('nomagic'); const a=Areas.built[id]; if(!a) return;
+  onEnter(id){ document.body.classList.add('nomagic'); const a=Areas.built[id]; if(!a) return; if(id==='dorm') this.dormCheck();
     if(id!=='dorm' && !this.seen().includes(id)){ this.seen().push(id); saveGame(); if(this.seen().length===this.NEED) FX.later(1.5,()=>toast('（……もう いちど、じぶんの へやに もどってみよう）',3200)); }
     Story.updateGoal(); if(a.w4done) return; a.w4done=true;
     (a.world && a.world.floaters || []).forEach(o=>{ if(o.g) o.g.visible=false; }); if(a.world) a.world.floaters=[];
@@ -7495,57 +7675,131 @@ const World4 = {
       n.objName=this.OBJ[kind]||'なにか';
       (n.obj||n.group).traverse(o=>{ if(o.material && o.material.userData && o.material.userData.face) o.visible=false; }); }   // 目・はな・くちは きえて ただの「もの」に
     if(id==='lobby' && heroStatue.fig) heroStatue.fig.visible=false; },
+  dormCheck(){ if(Game.flags.world4 && this.seen().length>=this.NEED) this.mirrorOn(); },
   inspect(n){ Dialog.play({ main:[ { who:'', text:`（${n.objName}が ころがっている……）` },
     { who:'', text: pick([`（${n.name}……？ いや、ただの ${n.objName}だ）`,`（さっきまで、ここで ${n.name}が わらっていた 気が するのに……）`,`（${n.objName}は なにも こたえない）`]) } ] }); },
   // 寮の かがみ
   mirror(){ if(Game.flags.w4truth) return;
     if(this.seen().length<this.NEED) return Dialog.play({ main:[ { who:'', text:'（かがみには、うすぐらい へやが うつっている……）' }, { who:'', text:'（まだ……見ていない ところが ある 気がする）' } ] });
     this.truth(); },
-  plushCanvas(){ const c=document.createElement('canvas'); c.width=c.height=480; const g=c.getContext('2d'), S='#5a3a28', SK='#f2d2b0', P=Math.PI;
-    g.fillStyle='#efe4cc'; g.fillRect(0,0,480,480); const gr=g.createRadialGradient(240,230,40,240,240,300); gr.addColorStop(0,'rgba(255,250,235,.6)'); gr.addColorStop(1,'rgba(110,90,70,.4)'); g.fillStyle=gr; g.fillRect(0,0,480,480);
-    const stitch=(path,col='#5a3a28',w=3,dash=[8,6])=>{ g.save(); g.setLineDash(dash); g.lineCap='round'; g.lineWidth=w; g.strokeStyle=col; g.beginPath(); path(); g.stroke(); g.restore(); };
-    const blob=(fn,fill)=>{ g.beginPath(); fn(); g.fillStyle=fill; g.fill(); g.lineWidth=4; g.strokeStyle=S; g.stroke(); };
-    // あし（しましま くつした）・うで
-    for(const x of [205,275]){ blob(()=>g.roundRect(x-20,380,40,80,14),'#fff6ea'); for(let y=388;y<455;y+=14){ g.fillStyle='#c84a4a'; g.fillRect(x-18,y,36,7); } blob(()=>g.ellipse(x,462,26,13,0,0,7),'#5a3a28'); }
-    // ワンピース（つぎはぎ）
-    blob(()=>{ g.moveTo(180,262); g.lineTo(300,262); g.lineTo(345,400); g.quadraticCurveTo(240,418,135,400); g.closePath(); },'#6a9ac8');
-    g.save(); g.beginPath(); g.moveTo(180,262); g.lineTo(300,262); g.lineTo(345,400); g.quadraticCurveTo(240,418,135,400); g.closePath(); g.clip();
-    g.fillStyle='#e8b04a'; g.fillRect(262,320,52,46); for(let i=0;i<5;i++) for(let j=0;j<4;j++){ g.fillStyle='rgba(255,255,255,.35)'; g.beginPath(); g.arc(272+i*10,328+j*11,2.2,0,7); g.fill(); }
-    stitch(()=>g.rect(262,320,52,46),'#5a3a28',2,[5,4]); g.fillStyle='#e88aa8'; g.fillRect(160,350,40,34); stitch(()=>g.rect(160,350,40,34),'#5a3a28',2,[5,4]); g.restore();
-    stitch(()=>{ g.moveTo(142,392); g.quadraticCurveTo(240,408,338,392); },'#fff6ea',3,[7,6]);
-    g.font='bold 20px sans-serif'; g.textAlign='center'; g.fillStyle='rgba(255,250,235,.85)'; g.fillText(Game.name||'',240,300);
-    for(const sx of [-1,1]){ blob(()=>{ g.save(); g.translate(240+sx*104,286); g.rotate(-sx*.45); g.roundRect(-19,-10,38,105,18); g.restore(); },SK); stitch(()=>{ g.moveTo(240+sx*100,292); g.lineTo(240+sx*140,370); },'#b08868',2,[5,5]); }
-
-    // かお（ぬのの まるい かお・ぬいめ）
-    blob(()=>g.ellipse(240,178,98,104,0,0,7),SK); stitch(()=>{ g.ellipse(240,178,90,96,0,P*.15,P*.85); },'#c8a080',2,[5,6]);
-    // 毛糸の かみ（ふとい 毛糸）
-    const yarn=(pts,col)=>{ g.lineCap='round'; g.lineJoin='round'; g.lineWidth=15; g.strokeStyle='#5a2e14'; g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y)); g.stroke(); g.lineWidth=11; g.strokeStyle=col; g.stroke(); g.lineWidth=3; g.strokeStyle='rgba(255,220,170,.45)'; g.stroke(); };
-    for(let i=0;i<13;i++){ const a=P*(1.05+i*.072), x0=240+Math.cos(a)*92, y0=178+Math.sin(a)*98; yarn([[x0,y0],[x0+Math.cos(a)*22,y0+Math.sin(a)*14],[x0+Math.cos(a)*30+(i%2?6:-6),y0+Math.sin(a)*6+18]], i%3?'#a8582a':'#c8703a'); }
-    for(const sx of [-1,1]) for(let k=0;k<4;k++) yarn([[240+sx*(78+k*4),150+k*10],[240+sx*(104+k*6),210+k*14],[240+sx*(96+k*8),268+k*10],[240+sx*(108+k*6),300+k*6]], k%2?'#a8582a':'#c8703a');   // おさげ
-    for(let i=0;i<7;i++){ const x=176+i*21; yarn([[x,92],[x+6,112],[x-2,128]], i%2?'#a8582a':'#c8703a'); }   // まえがみ
-    for(const sx of [-1,1]){ blob(()=>g.ellipse(240+sx*110,305,14,10,0,0,7),'#c84a4a'); }   // かみの りぼん
-    // ボタンの 目
-    for(const x of [204,276]){ g.beginPath(); g.arc(x,180,19,0,7); g.fillStyle='#2a1a14'; g.fill(); g.lineWidth=3; g.strokeStyle='#6a4a3a'; g.stroke(); g.beginPath(); g.arc(x,180,13,0,7); g.strokeStyle='rgba(255,255,255,.15)'; g.stroke();
-      for(const [dx,dy] of [[-5,-5],[5,5],[5,-5],[-5,5]]){ g.beginPath(); g.arc(x+dx,180+dy,2.4,0,7); g.fillStyle='#8a6a58'; g.fill(); }
-      g.strokeStyle='#e8d8b0'; g.lineWidth=2; g.beginPath(); g.moveTo(x-5,175); g.lineTo(x+5,185); g.moveTo(x+5,175); g.lineTo(x-5,185); g.stroke(); g.fillStyle='rgba(255,255,255,.5)'; g.beginPath(); g.arc(x-8,172,3,0,7); g.fill(); }
+  moveMul:1, fall:null,
+  // プレイヤーの 性別：こいびとが 男の子なら 女の子、女の子なら 男の子（わからなければ 女の子）
+  boy(){ let g=Game.flags.partnerG; if(!g && Game.partner) for(const a of Object.values(Areas.built)){ const n=(a.npcs||[]).find(x=>x.name===Game.partner); if(n){ g=n.def.g||'f'; Game.flags.partnerG=g; break; } }
+    return g ? g!=='m' : false; },
+  me(){ return this.boy()?'ぼく':'わたし'; },
+  // かがみの むこうに うつる ぬいぐるみ（プレイヤーと 対称の 位置）
+  buildPlush(){ const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight('#fff6ea','#6a5a48',1.3)); const dl=new THREE.DirectionalLight('#ffffff',1.2); dl.position.set(-2,3,1); sc.add(dl);
+    const M=(c,o={})=>new THREE.MeshToonMaterial({ color:c, gradientMap:GRAD, map:TEX.fabric, stencilWrite:true, stencilRef:1, stencilFunc:THREE.EqualStencilFunc, ...o });
+    const g=new THREE.Group(); sc.add(g); const add=(geo,m,x,y,z,par=g)=>{ const k=new THREE.Mesh(geo,m); k.position.set(x,y,z); par.add(k); return k; };
+    const boy=this.boy();
+    const skin=M('#f2d2b0'), dress=M(boy?'#4a7ab0':'#6a9ac8'), hair=M('#b0602c'), hair2=M('#d07a3a'), dark=M('#2a1a14'), red=M('#c84a4a'), white=M('#fff6ea'), thread=M('#e8d8b0'), pink=M('#e88aa8'), yel=M('#e8b04a');
+    // あし（しましま くつした）
+    for(const sx of [-1,1]){ add(new THREE.CylinderGeometry(.055,.06,.26,10), white, sx*.08,.15,0); for(let i=0;i<4;i++) add(new THREE.CylinderGeometry(.062,.062,.03,10), red, sx*.08,.06+i*.065,0); const sh=add(new THREE.SphereGeometry(.07,10,8), dark, sx*.08,.03,.03); sh.scale.set(1,.6,1.4); }
+    if(!boy){ // ワンピース・つぎはぎ
+      add(new THREE.CylinderGeometry(.13,.26,.42,16), dress, 0,.48,0); add(new THREE.TorusGeometry(.255,.012,6,24), white, 0,.28,0).rotation.x=Math.PI/2;
+      add(new THREE.BoxGeometry(.09,.08,.01), yel, .08,.45,.2).rotation.x=-.35; add(new THREE.BoxGeometry(.07,.06,.01), pink, -.1,.38,.22).rotation.x=-.4; }
+    else { // しましまシャツ・オーバーオール・ちょうネクタイ
+      add(new THREE.CylinderGeometry(.15,.17,.26,16), M('#f4ead8'), 0,.6,0); for(let i=0;i<3;i++) add(new THREE.CylinderGeometry(.152+i*.006,.152+i*.006,.025,16), M('#c84a4a'), 0,.52+i*.07,0);
+      add(new THREE.CylinderGeometry(.17,.19,.22,16), dress, 0,.38,0); add(new THREE.BoxGeometry(.18,.14,.04), dress, 0,.56,.15);
+      for(const sx of [-1,1]){ add(new THREE.BoxGeometry(.035,.2,.02), dress, sx*.08,.62,.155); add(new THREE.CylinderGeometry(.02,.02,.01,10), yel, sx*.08,.6,.17).rotation.x=Math.PI/2; }
+      add(new THREE.BoxGeometry(.06,.06,.01), yel, .05,.4,.19).rotation.x=-.1;
+      const bt=new THREE.Group(); bt.position.set(0,.72,.14); g.add(bt); for(const sx of [-1,1]){ const w=add(new THREE.ConeGeometry(.035,.06,8), red, sx*.03,0,0, bt); w.rotation.z=-sx*Math.PI/2; } add(new THREE.SphereGeometry(.016,8,6), red, 0,0,0, bt); }
+    // うで
+    for(const sx of [-1,1]){ const a=add(new THREE.CylinderGeometry(.045,.05,.3,10), skin, sx*.19,.55,0); a.rotation.z=sx*.5; add(new THREE.SphereGeometry(.055,10,8), skin, sx*.27,.42,0); }
+    // あたま（ぬのの ぬいめ）
+    const H=new THREE.Group(); H.position.y=.92; g.add(H); this.plushHead=H;
+    add(new THREE.SphereGeometry(.26,22,16), skin, 0,0,0, H); add(new THREE.TorusGeometry(.262,.006,4,40,Math.PI), thread, 0,0,0, H).rotation.y=Math.PI/2;
+    // ボタンの 目（糸で ぬいつけ）
+    for(const sx of [-1,1]){ const b=add(new THREE.CylinderGeometry(.045,.045,.02,16), dark, sx*.09,.03,.245, H); b.rotation.x=Math.PI/2;
+      for(const r of [.7,-.7]){ const t=add(new THREE.BoxGeometry(.05,.007,.006), thread, sx*.09,.03,.258, H); t.rotation.z=r; } }
     // ししゅうの くち・ほっぺ
-    stitch(()=>{ g.moveTo(214,228); g.quadraticCurveTo(240,248,266,228); },'#c84a5a',4,[7,4]);
-    for(const x of [214,266]){ g.strokeStyle='#c84a5a'; g.lineWidth=3; g.beginPath(); g.moveTo(x-4,224); g.lineTo(x+4,232); g.stroke(); }
-    for(const x of [176,304]) for(let k=0;k<8;k++){ const a=k/8*P*2; g.strokeStyle='rgba(232,120,140,.8)'; g.lineWidth=2.5; g.beginPath(); g.moveTo(x+Math.cos(a)*5,212+Math.sin(a)*4); g.lineTo(x+Math.cos(a)*13,212+Math.sin(a)*9); g.stroke(); }
-    g.strokeStyle='#b07858'; g.lineWidth=3; g.beginPath(); g.moveTo(236,204); g.lineTo(244,204); g.stroke();   // はな（ひとはり）
-    return c; },
-  async truth(){ Game.flags.w4truth=true; saveGame();
-    await Dialog.play({ main:[ { who:'', text:'（かがみの まえに 立った……）' }, { who:'', text:'（うすぐらい かがみの なかに、なにかが うつっている――）' } ] });
-    const v=document.createElement('div'); v.id='plushView'; v.append(this.plushCanvas()); document.body.append(v); await wait(60); v.classList.add('on'); await wait(1800);
-    await Dialog.play({ main:[ { who:'', text:'（……ボタンの 目。ふとい 毛糸の かみ。くちもとには、ちくちくと ししゅうの あと。むねには「{name}」の ししゅう）' },
-      { who:'', text:'（これが……わたし？）' }, { who:'', text:'（そうだ。わたしは――手づくりの ぬいぐるみ だったんだ）' },
+    const mo=add(new THREE.TorusGeometry(.06,.007,4,18,Math.PI*.8), red, 0,-.07,.245, H); mo.rotation.z=Math.PI*1.1;
+    for(const sx of [-1,1]) for(let k=0;k<6;k++){ const a=k/6*Math.PI*2; const st=add(new THREE.BoxGeometry(.022,.005,.004), pink, sx*.15+Math.cos(a)*.02,-.03+Math.sin(a)*.02,.215, H); st.rotation.z=a; st.lookAt(st.position.x*4,st.position.y*4,2); }
+    // ふとい 毛糸の かみ（まえがみ・おさげ）
+    const yarn=(pts,m)=>{ const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))); H.add(new THREE.Mesh(new THREE.TubeGeometry(c,20,.024,8,false),m)); };
+    for(let i=0;i<9;i++){ const x=-.2+i*.05; yarn([[x*.6,.27,.02],[x,.2,.2],[x*1.05,.12,.24]], i%2?hair:hair2); }
+    for(let i=0;i<12;i++){ const a=-Math.PI*.15+i/11*Math.PI*1.3, cx=Math.cos(a), cz=Math.sin(a); yarn([[cx*.05,.27,-cz*.05],[cx*.2,.2,-cz*.2],[cx*(boy?.25:.27),boy?.1:.02,-cz*(boy?.25:.27)]], i%2?hair:hair2); }
+    if(!boy) for(const sx of [-1,1]){ for(let k=0;k<3;k++) yarn([[sx*.24,.05,-.04+k*.03],[sx*.3,-.15,-.02+k*.02],[sx*.29,-.35,0],[sx*.31,-.48,.01]], k%2?hair:hair2); const rb=add(new THREE.SphereGeometry(.04,10,8), red, sx*.3,-.42,.02, H); rb.scale.set(1.6,.8,.8); }
+    else for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; yarn([[Math.cos(a)*.18,.2,Math.sin(a)*.18],[Math.cos(a)*.26,.08,Math.sin(a)*.26]], i%2?hair:hair2); }   // みじかい 毛糸の かみ
+    g.traverse(o=>{ if(o.isMesh) o.renderOrder=11; }); this.mscene=sc; this.plush=g; },
+  mirrorOn(){ if(!this.glass) return; const m=this.glass.material; m.stencilWrite=true; m.stencilRef=1; m.stencilFunc=THREE.AlwaysStencilFunc; m.stencilZPass=THREE.ReplaceStencilOp; m.needsUpdate=true;
+    if(!this.mscene) this.buildPlush(); },
+  renderMirror(){ const mx=DORM.mirror.x, P=player.pos; this.plush.position.set(2*mx-P.x,0,P.z); this.plush.rotation.y=Math.PI-player.yaw;
+    if(this.plushHead) this.plushHead.rotation.z=Math.sin(T*1.1)*.03;
+    renderer.autoClear=false; renderer.clearDepth(); renderer.render(this.mscene,camera); renderer.autoClear=true; },
+  updateFall(dt){ const f=this.fall; f.t+=dt/3.2; const k=easeIO(Math.min(1,f.t));
+    player.pitch=lerp(f.p0,1.45,k); camera.position.set(player.pos.x, lerp(CFG.eye,.16,k), player.pos.z); camera.rotation.set(player.pitch,player.yaw,Math.sin(k*Math.PI)*.12); },
+  async truth(){ Game.flags.w4truth=true; saveGame(); this.mirrorOn();
+    await Dialog.play({ main:[ { who:'', text:'（かがみの まえに 立った……）' }, { who:'', text:'（かがみの なかから、だれかが こちらを 見ている――）' } ] });
+    await wait(2200);
+    await Dialog.play({ main:[ { who:'', text: this.boy()?'（……ボタンの 目。みじかい 毛糸の かみ。くびもとには ちょうネクタイ、くちもとには ししゅうの あと）':'（……ボタンの 目。ふとい 毛糸の かみ。くちもとには、ちくちくと ししゅうの あと）' },
+      { who:'', text:'（手を あげると……かがみの なかの その子も、おなじように 手を あげた）' },
+      { who:'', text:`（これが……${this.me()}？）` }, { who:'', text:`（そうだ。${this.me()}は――手づくりの ぬいぐるみ だったんだ）` },
       { who:'', text:'（トマも ルビーも、オウル先生も、校長先生も……この へやの どこかに ある「もの」たちが、魔法で うごいていた）' },
-      { who:'', text:'（だれかが ずっと だいじに してくれた へや。だれかが 夢みた、魔法の 学校……）' },
-      { who:'', text:'（……おわりじゃない。この へやの ものたちは、また いつか うごきだす。だれかが「魔法」を しんじて くれる かぎり）' },
-      { who:'', text:'〜 おしまい 〜　さいごまで あそんでくれて、ほんとうに ありがとう！' } ] });
+      { who:'', text:'（だれかが ずっと だいじに してくれた へや。だれかが 夢みた、魔法の 学校……）' } ] });
+    // だんだん うごけなくなる
+    toast('（……からだが、おもい……）',2600); for(let i=0;i<40;i++){ this.moveMul=1-i/40; await wait(100); } this.moveMul=0;
+    toast('（……もう、うごけない……）',2600); await wait(1200);
+    this.fall={ t:0, p0:player.pitch }; await wait(3600);   // あおむけに たおれる
+    await Dialog.play({ main:[ { who:'', text:'（てんじょうが 見える……）' }, { who:'', text:'（……おやすみなさい）' } ] });
+    const f=$('fade'); f.innerHTML=''; f.style.transition='opacity 5s ease-in-out'; void f.offsetWidth; f.classList.add('on'); await wait(5400);
     Meta.set({ clears:(Meta.get().clears||0)+1 });
-    const f=$('fade'); f.innerHTML='<span>……また いつか……</span>'; f.classList.add('slow'); void f.offsetWidth; f.classList.add('on'); await wait(3600);
+    await this.credits();
     noSave=true; try{ localStorage.removeItem(SAVE_KEY); }catch(e){} running=false; location.reload(); },
+  // エンドロール：すべての 魔法の くみあわせが したから ゆっくり ながれる
+  async credits(){ const seen=new Set(), L=[];
+    for(const c of MAGIC.combos){ const k=c.words.join('|'); if(seen.has(k)) continue; seen.add(k); L.push(`<p>${c.name||c.words.join('・')}<small>${c.words.join('・')}</small></p>`); }
+    const box=document.createElement('div'); box.id='credits';
+    box.innerHTML=`<div class="roll"><h2>まほうがっこうの のんびり日和</h2><p>あなたが であった 魔法たち</p><br>${L.join('')}
+      <h2>── ありがとう ──</h2><div class="msg">さいごまで あそんでくれて、<br>ほんとうに ありがとうございました。<br><br>144の 魔法文字と、たくさんの なかまたち。<br>この 小さな 学校で すごした 日々が、<br>あなたの こころの どこかに のこっていたら うれしいです。<br><br>だれかが「魔法」を しんじて くれる かぎり、<br>あの へやの ものたちは、また きっと うごきだします。<br><br>── 運営より</div></div><div class="end">おしまい</div><button class="ff">はやおくり ▶▶</button>`;
+    document.body.append(box); await wait(60); box.classList.add('on'); await wait(1500);
+    const roll=box.querySelector('.roll'), H=roll.scrollHeight+innerHeight; let y=0, sp=70, last=performance.now();
+    box.querySelector('.ff').onclick=()=>{ sp=sp>100?70:260; };
+    await new Promise(res=>{ const step=now=>{ const dt=(now-last)/1000; last=now; y+=sp*dt; roll.style.transform=`translateY(${-y}px)`; if(y<H) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+    box.querySelector('.ff').remove(); box.querySelector('.end').classList.add('on'); await wait(5000);
+    box.querySelector('.end').classList.remove('on'); await wait(3000); }
+};
+// ===== 学校たんけん スタンプラリー（入学式の あと、ルビーから はじまる） =====
+const Rally = {
+  SPOTS:[
+    { id:'lobby',   area:'lobby',     x:-11.0, z:-9.6, name:'ロビーの すみっこ',   hint:'ロビーの ひだりの かべぞい……図書館の とびらより おくの ほうに あった 気が する！' },
+    { id:'class',   area:'classroom', x:8.6,  z:5.6,  name:'教室の うしろ',       hint:'教室の うしろの すみっこ。じゅぎょう中は だれも 見ないとこ！' },
+    { id:'library', area:'library',   x:-9.6, z:6.8,  name:'図書館の 入り口よこ', hint:'図書館に 入って すぐ ひだりの すみ。しずかに さがしてね' },
+    { id:'court',   area:'courtyard', x:7,    z:-8,   name:'中庭の おく',         hint:'中庭の 噴水より おくの、みぎの ほう！' },
+    { id:'pond',    area:'outside',   x:-9.5, z:14.2, name:'つり池の ほとり',     hint:'街の つり池の そば。カエルの おじさんが いる あたり！' },
+    { id:'station', area:'outside',   x:17,   z:72,   name:'駅の ちかく',         hint:'街の いちばん おく、駅の ほうに あるって うわさ' },
+    { id:'dorm',    area:'dorm',      x:1.7,  z:1.8,  name:'寮の へや',           hint:'……え？ 寮の じぶんの へやにも あるの？ とびらの みぎよこ だって！' },
+    { id:'cafe',    area:'cafe',      x:-3.8, z:-2.8, name:'カフェの すみ',       hint:'街の カフェの おくの すみ。いい におい〜' },
+  ],
+  PER:5, BONUS:60,
+  got(){ return Game.flags.rallyGot=Game.flags.rallyGot||[]; },
+  n(){ return this.got().length; },
+  talk(n){ if(n.name!=='Ruby' || !Game.flags.ceremony || Game.flags.world4) return false; const f=Game.flags;
+    if(!f.rally){ f.rally=true; saveGame(); n.busy=3;
+      Dialog.play({ main:[ { who:'ルビー', text:'ねえねえ、{name}！ 入学 おめでとう！ ……ひまそうな かおしてる〜' },
+        { who:'ルビー', text:'じつはね、学校と 街の あちこちに ひかる「スタンプ台」が かくれてるの。ぜんぶで 8こ！' },
+        { who:'ルビー', text:'みつけて おすたびに、おこづかいが ちょっと もらえるんだって。ぜんぶ あつめたら ごほうびも！' },
+        { who:'ルビー', text:'わからなかったら、また わたしに きいてね。ヒント おしえてあげる♪' },
+        { who:'', text:`（学校たんけん スタンプラリーが はじまった！ 0/${this.SPOTS.length}）` } ] }); Story.updateGoal(); return true; }
+    if(!f.rallyDone){ const s2=this.SPOTS.find(x=>!this.got().includes(x.id)); if(!s2) return false; n.busy=3;
+      Dialog.play({ main:[ { who:'ルビー', text:`スタンプ ${this.n()}/${this.SPOTS.length}こ！ がんばってる〜` }, { who:'ルビー', text:'ヒントね……'+s2.hint } ] }); return true; }
+    return false; },
+  onEnter(id){ const a=Areas.built[id]; if(!a || a.rallyBuilt) return; const L=this.SPOTS.filter(x=>x.area===id); if(!L.length) return; a.rallyBuilt=true;
+    for(const sp of L){ const g=new THREE.Group(); g.position.set(sp.x,0,sp.z); a.root.add(g); sp.g=g;
+      const st=toon('#c8a870',{ map:TEX.wood }); mesh(new THREE.CylinderGeometry(.22,.26,.7,12), st, 0,.35,0, g); mesh(new THREE.BoxGeometry(.5,.06,.36), realM('wood','#8a5a33'), 0,.72,0, g);
+      const pad=mesh(new THREE.CylinderGeometry(.09,.09,.08,14), toon('#e84a6a'), -.1,.79,0, g); const hd=mesh(new THREE.CylinderGeometry(.05,.07,.16,10), toon('#ffd23f'), .12,.83,0, g);
+      const gl=glowSprite('#ffe9a0',.9,.7); gl.position.y=1.05; g.add(gl); sp.gl=gl;
+      a.colliders.push({ t:'c', x:sp.x, z:sp.z, r:.26 });
+      a.triggers.push({ labelFn:()=>Game.flags.rally && !this.got().includes(sp.id) ? 'スタンプを おす' : null, x:sp.x, z:sp.z, r:1.1, action:()=>this.stamp(sp) }); }
+    this.refresh(); },
+  refresh(){ for(const sp of this.SPOTS) if(sp.g){ const on=!!Game.flags.rally && !Game.flags.world4, got=this.got().includes(sp.id); sp.g.visible=on; if(sp.gl) sp.gl.visible=on && !got; } },
+  stamp(sp){ if(!Game.flags.rally || this.got().includes(sp.id)) return; this.got().push(sp.id); Wallet.add(this.PER,false); this.refresh();
+    for(let i=0;i<20;i++) FX.spawn({ tex:TEX.sparkle, color:pick(['#ffd23f','#e84a6a','#ffffff']), add:true, pos:new V3(sp.x,1,sp.z), vel:FX.rndDir().multiplyScalar(R(1,2.5)), life:R(.5,1), size:.3, end:0 });
+    const n=this.n(), N=this.SPOTS.length;
+    if(n<N){ toast(`ぽんっ！「${sp.name}」の スタンプを おした！ ${this.PER}コイン ゲット（${n}/${N}）`,2600); saveGame(); Story.updateGoal(); return; }
+    Game.flags.rallyDone=true; Wallet.add(this.BONUS,false); saveGame(); Story.updateGoal();
+    Dialog.play({ main:[ { who:'', text:`（ぽんっ！ さいごの スタンプを おした！ ${N}/${N}）` }, { who:'', text:'（スタンプカードが ぱあっと ひかって、きんいろの コインが あふれだした！）' },
+      { who:'', text:`（コンプリートの ごほうびに ${this.BONUS}コイン もらった！ ……学校のこと、だいぶ わかってきた 気が する）` } ] }); },
 };
 const Kerobe = {
   sing(){ if(Areas.current!=='outside') return; const n=npcs.find(x=>x.name==='ケロべえ'); if(!n || n.group.position.distanceTo(player.pos)>10) return;
@@ -7659,11 +7913,13 @@ const Story = {
     if(Clock.hour>=19 || Clock.hour<5) return '夜は 寮の ベッドで ねよう（ロビーの 正面の とびら）';
     if(this.holiday() && Game.lastClassDay<Game.day) return 'きょうは 学校が おやすみ。のんびり すごそう';
     if(Game.lastClassDay<Game.day && this.nextClassWord()) return this.classOpen() ? ((Game.cycle||1)>1 ? '教室で 特別じゅぎょうを うけよう' : '教室で じゅぎょうを うけよう') : 'あしたの じゅぎょうに そなえよう';
+    if(!f.rallyDone && (Game.cycle||1)===1) return f.rally ? `学校たんけん スタンプラリー（${Rally.n()}/${Rally.SPOTS.length}）` : 'ロビーの ルビーに 話しかけてみよう';
     return '魔法を ためしたり、のんびり すごそう';
   },
   updateGoal(){ const t='目標：'+this.goal(); if(t!==this.lastGoal){ this.lastGoal=t; $('goal').textContent=t; } $('counter').textContent=TimeTrip.future()?'？？日目':`${Game.day}日目`; },   // 周回は プレイヤーに ひみつ
   onEnter(id, spawn){
     if(Game.flags.world4){ World4.onEnter(id); return; }
+    Rally.onEnter(id); Rally.refresh();
     Giants.onEnter(id);
     if(id==='classroom' && !Game.flags.ceremony){ FX.later(.6,()=>toast('入学式の 会場だ。光っている じぶんの せきに すわろう',3200)); return; }
     if(id==='classroom' && this.classReady()) FX.later(.9,()=>toast('じぶんの せきに つくと じゅぎょうが はじまる',2600));
@@ -7757,7 +8013,8 @@ const Story = {
   async ending(){ return this.victory(); },
   async victory(){
     const c=Game.cycle||1, cy=this.cycleInfo();
-    if(!cy.final && STORY['maou'+c]){ await Dialog.play(STORY['maou'+c]); return this.nextCycle(); }
+    if(!cy.final && STORY['maou'+c]){ if(cy.drop && !Game.unlocked.has(cy.drop)){ Game.unlocked.add(cy.drop); saveGame(); }   // れんだしても かならず もらえる
+      await Dialog.play(STORY['maou'+c]); return this.nextCycle(); }
     await Dialog.play({ main:STORY.ending.rewind }); return World4.begin(); },
   // 魔王に いどめるように なったら：瘴気の しらせ
   checkMaou(){ if(!running || Dialog.active || !this.maouReady()) return; const k='maouNotice'+(Game.cycle||1); if(Game.flags[k]) return; Game.flags[k]=true; saveGame(); this.updateGoal(); Dialog.play(STORY.maouNotice); },
@@ -9427,7 +9684,7 @@ function buildDorm(a){
   // かがみ（右の かべ）
   const mg=new THREE.Group(); mg.position.set(D.mirror.x,0,D.mirror.z); mg.rotation.y=-Math.PI/2; ROOT.add(mg);
   TEX.mirror = TEX.mirror || canvasTex(256,384,()=>{},{ repeat:false });
-  const gl=new THREE.Mesh(new THREE.CircleGeometry(.39,40), new THREE.MeshBasicMaterial({ map:TEX.mirror })); gl.scale.set(.74,1.27,1); gl.position.y=.95; mg.add(gl);   // 丸い ふちの 内がわに ぴったり
+  const gl=new THREE.Mesh(new THREE.CircleGeometry(.39,40), new THREE.MeshBasicMaterial({ map:TEX.mirror })); gl.scale.set(.74,1.27,1); gl.position.y=.95; mg.add(gl); World4.glass=gl;   // 丸い ふちの 内がわに ぴったり
   const fr=mesh(new THREE.TorusGeometry(.4,.04,8,32), toon('#c79a3a'), 0,.95,.01, mg); fr.scale.set(.74,1.27,1);
   mesh(new THREE.BoxGeometry(.6,.06,.26), realM('wood','#8a5a33'), 0,.03,0, mg); mesh(new THREE.BoxGeometry(.06,.4,.06), realM('wood','#8a5a33'), 0,.24,-.03, mg);
   redrawMirror(); addCircle(D.mirror.x,D.mirror.z,.3);
@@ -9519,7 +9776,7 @@ function loop(now){
   if(running && !Dialog.active && Game.mana<manaMax()){ Game.mana=Math.min(manaMax(), Game.mana+dt/MAGIC.mana.regenSec); }
   manaTimer-=dt; if(manaTimer<=0){ manaTimer=.25; renderMana(); }
   for(const c of world.clouds){ c.position.x+=dt*.25; if(c.position.x>c.userData.x1) c.position.x=c.userData.x0; }
-  renderer.render(scene,camera);
+  renderer.render(scene,camera); if(World4.mscene && Areas.current==='dorm') World4.renderMirror();
 }
 
 /* =========================================================
@@ -9555,7 +9812,10 @@ async function boot(){
     Game.mana = typeof sv.mana==='number' ? sv.mana : 1e9;
     Game.frogDay = sv.frogDay ?? null; Game.cycle = sv.cycle || 1;
     Object.assign(Game,{ love:sv.love||{}, partner:sv.partner||null, talked:sv.talked||{}, missionDone:sv.missionDone||{} });
-    (sv.unlocked||[]).forEach(w=>{ if(GLYPH_SLOT[w]) Game.unlocked.add(w); }); (sv.found||[]).forEach(k=>Game.found.add(k)); if(Game.unlocked.has('大魔法')) Daimahou.apply(true); if(Game.flags.world4){ document.body.classList.add('nomagic'); setTimeout(()=>World4.onEnter(Areas.current),800); }
+    (sv.unlocked||[]).forEach(w=>{ if(GLYPH_SLOT[w]) Game.unlocked.add(w); }); (sv.found||[]).forEach(k=>Game.found.add(k)); if(Game.unlocked.has('大魔法')) Daimahou.apply(true);
+    // セーブの しゅうふく：すぎた 周の 魔王の ほうびが ぬけていたら わたす
+    MAGIC.cycles.forEach((c,i)=>{ if((Game.cycle||1)>i+1 && c.drop && GLYPH_SLOT[c.drop] && !Game.unlocked.has(c.drop)) Game.unlocked.add(c.drop); });
+    if(Game.flags.maouRevealed && !Game.unlocked.has('きせき')) Game.unlocked.add('きせき'); if(Game.flags.world4){ document.body.classList.add('nomagic'); setTimeout(()=>World4.onEnter(Areas.current),800); } else setTimeout(()=>{ Rally.onEnter(Areas.current); Rally.refresh(); },800);
     for(const k of [1,2,3,4]){ const w=sv.slots&&sv.slots[k]; if(w && GLYPH_SLOT[w]===Math.min(3,k) && isOpen(w)) slotState[k]=w; }
     if(Array.isArray(sv.quick)) sv.quick.slice(0,QUICK_N).forEach((w,i)=>{ if(Array.isArray(w) && (w.length===3||w.length===4) && w.every((x,k)=>GLYPH_SLOT[x]===Math.min(3,k+1))) Quick.list[i]=w; });
     spellCount=sv.spells|0; if(typeof sv.hour==='number') Clock.hour=((sv.hour%24)+24)%24;
